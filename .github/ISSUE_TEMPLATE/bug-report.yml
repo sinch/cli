@@ -21,6 +21,7 @@ body:
       label: How did you install it?
       options:
         - npm (`npm install -g @sinch/cli`)
+        - Binary from GitHub Releases
         - Other (say which below)
     validations:
       required: true
