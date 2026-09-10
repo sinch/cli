@@ -11,7 +11,7 @@ sinch --help
 
 ## Roadmap
 
-[See the roadmap board »](https://github.com/orgs/sinch/projects/TODO)
+The roadmap board is published here at launch. Until then, open a feature request and we will place it.
 
 Columns, in the order things move through them:
 
