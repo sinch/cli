@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sinch product question (SMS, Numbers, Voice, Conversation API)
+    url: https://developers.sinch.com/
+    about: Product documentation. Questions about Sinch APIs rather than the CLI belong here or with support.
+  - name: Account, billing or support request
+    url: https://www.sinch.com/support/
+    about: Sinch support handles account access, billing and product incidents. This tracker cannot.
+  - name: Security vulnerability
+    url: https://github.com/sinch/cli/blob/main/SECURITY.md
+    about: Please do not report security issues publicly.

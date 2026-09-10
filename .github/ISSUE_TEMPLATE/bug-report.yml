@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in the Sinch CLI does not work as documented
+title: "[bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. This tracker is for the `sinch` CLI itself. For questions about Sinch products (SMS, Numbers, Voice, Conversation API) or your account, use the links on the "new issue" page instead; you will get an answer faster.
+  - type: input
+    id: version
+    attributes:
+      label: CLI version
+      description: Output of `sinch --version`
+      placeholder: "0.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - npm (`npm install -g @sinch/cli`)
+        - Other (say which below)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "macOS 15.6 arm64 / Ubuntu 24.04 / Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Paste the output. Remove API keys, secrets, phone numbers and account IDs first.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Workarounds you found, whether it worked in an earlier version, related issues.

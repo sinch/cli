@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something for the CLI roadmap
+title: "[request] "
+labels: ["enhancement", "proposed"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Requests are reviewed by the CLI team and, if accepted, move onto the [roadmap board](https://github.com/sinch/cli#roadmap). Vote for existing requests with a thumbs-up reaction rather than a new issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do, and why is it hard today?
+      description: The outcome you want and what stands in the way. This matters more than the exact feature shape.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like the CLI to do?
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How are you working around it now?
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
