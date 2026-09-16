@@ -1,0 +1,272 @@
+### ElevenLabs Customer Support - Test Scenarios
+### Dev server running on: http://localhost:3000
+
+@baseUrl = http://localhost:3000
+@sinchNumber = +15558881234
+@callerNumber = +14155551234
+@configuredNumber = +15557770000
+
+### ======================================
+### VOICE API v2 CALL EVENTS
+### ======================================
+
+### 1. call.incoming - Inbound call arrives
+### Run this with ELEVENLABS_SIP_NUMBER empty and auto-configuration off, so the
+### dialled number is the only one left.
+### Expect: commands answering the call and running the "main" menu,
+###         with "callName": "origin" on the response. The menu's "1" branch dials
+###         "sip:{{sinchNumber}}@sip.rtc.elevenlabs.io:5060" over TCP - ElevenLabs
+###         routes on the number in the user part, not on the agent id.
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "from": { "type": "PHONE", "phone": { "number": "{{callerNumber}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 1b. call.incoming - configured number wins over the dialled one
+### Set "ELEVENLABS_SIP_NUMBER": "{{configuredNumber}}" in appsettings.json first.
+### Expect: the "1" branch dials "sip:{{configuredNumber}}@sip.rtc.elevenlabs.io:5060",
+###         NOT {{sinchNumber}} - the number a caller dialled is the last resort, because
+###         auto-configuration imports only one number into ElevenLabs.
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000003",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000003",
+    "sessionId": "01LOCALTEST0000000000000004",
+    "from": { "type": "PHONE", "phone": { "number": "{{callerNumber}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 2. call.menu - Caller pressed 1 (AI assistant)
+### The menu resolves this inline, so the function answers 204 and the platform
+### runs the bridgeCall + dial it already returned on call.incoming.
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.menu",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001"
+  },
+  "menu": { "menuName": "main", "input": "1" }
+}
+
+### 3. call.menu - Caller pressed 0 (human agent)
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.menu",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001"
+  },
+  "menu": { "menuName": "main", "input": "0" }
+}
+
+### 4. call.hangup - Call ended
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001",
+    "callResult": "COMPLETED"
+  }
+}
+
+### ======================================
+### ELEVENLABS WEBHOOKS
+### ======================================
+
+### 5. Test Conversation Init Webhook
+### Simulates ElevenLabs requesting caller personalization
+POST {{baseUrl}}/webhook/elevenlabs/conversation-init
+Content-Type: application/json
+
+{
+  "caller_id": "{{callerNumber}}",
+  "agent_id": "agent_1401kaehzc0eeprvahyr0zp3e5td",
+  "conversation_id": "conv_abc123xyz",
+  "timestamp": "2025-01-21T10:00:01Z"
+}
+
+### 6. Test Conversation Init Webhook - Unknown Caller
+POST {{baseUrl}}/webhook/elevenlabs/conversation-init
+Content-Type: application/json
+
+{
+  "caller_id": "+19995551234",
+  "agent_id": "agent_1401kaehzc0eeprvahyr0zp3e5td",
+  "conversation_id": "conv_unknown001",
+  "timestamp": "2025-01-21T10:25:00Z"
+}
+
+### 7. Test Post-Call Webhook - Successful Support Call
+POST {{baseUrl}}/webhook/elevenlabs/post-call
+Content-Type: application/json
+
+{
+  "type": "post_call_transcription",
+  "event_timestamp": 1737453780,
+  "data": {
+    "conversation_id": "conv_abc123xyz",
+    "agent_id": "agent_1401kaehzc0eeprvahyr0zp3e5td",
+    "status": "done",
+    "transcript": [
+      { "role": "agent", "message": "Thank you for calling customer support. How can I help you today?", "time_in_call_secs": 0 },
+      { "role": "user", "message": "I have a question about my recent order.", "time_in_call_secs": 6 },
+      { "role": "agent", "message": "Happy to help. Can you give me the order number?", "time_in_call_secs": 9 },
+      { "role": "user", "message": "It's ORD-12345.", "time_in_call_secs": 15 },
+      { "role": "agent", "message": "That order is being processed and ships tomorrow. Anything else?", "time_in_call_secs": 21 },
+      { "role": "user", "message": "No, that's all. Thank you.", "time_in_call_secs": 28 }
+    ],
+    "metadata": {
+      "start_time_unix_secs": 1737453600,
+      "call_duration_secs": 180,
+      "cost": 0.42,
+      "termination_reason": "end_call_tool"
+    },
+    "analysis": {
+      "call_successful": "success",
+      "transcript_summary": "Caller asked about order ORD-12345 and was told it ships tomorrow."
+    }
+  }
+}
+
+### 8. Test Post-Call Webhook - Quick Question
+POST {{baseUrl}}/webhook/elevenlabs/post-call
+Content-Type: application/json
+
+{
+  "type": "post_call_transcription",
+  "event_timestamp": 1737457245,
+  "data": {
+    "conversation_id": "conv_quick001",
+    "agent_id": "agent_1401kaehzc0eeprvahyr0zp3e5td",
+    "status": "done",
+    "transcript": [
+      { "role": "agent", "message": "How can I help you?", "time_in_call_secs": 0 },
+      { "role": "user", "message": "What are your business hours?", "time_in_call_secs": 4 },
+      { "role": "agent", "message": "Monday through Friday, 9 AM to 5 PM.", "time_in_call_secs": 8 }
+    ],
+    "metadata": {
+      "start_time_unix_secs": 1737457200,
+      "call_duration_secs": 45,
+      "cost": 0.11,
+      "termination_reason": "end_call_tool"
+    },
+    "analysis": {
+      "call_successful": "success",
+      "transcript_summary": "Caller asked for business hours and was given them."
+    }
+  }
+}
+
+### 9. Test Post-Call Webhook - Caller Hung Up Early
+POST {{baseUrl}}/webhook/elevenlabs/post-call
+Content-Type: application/json
+
+{
+  "type": "post_call_transcription",
+  "event_timestamp": 1737460810,
+  "data": {
+    "conversation_id": "conv_hangup001",
+    "agent_id": "agent_1401kaehzc0eeprvahyr0zp3e5td",
+    "status": "done",
+    "transcript": [
+      { "role": "agent", "message": "Thank you for calling-", "time_in_call_secs": 0 }
+    ],
+    "metadata": {
+      "start_time_unix_secs": 1737460800,
+      "call_duration_secs": 10,
+      "cost": 0.02,
+      "termination_reason": "client_disconnected"
+    },
+    "analysis": {
+      "call_successful": "failure",
+      "transcript_summary": "Caller hung up before stating a reason for the call."
+    }
+  }
+}
+
+### ======================================
+### Expected Test Results:
+### ======================================
+### 1. call.incoming -> 200 with answer + menu commands, callName "origin", and the
+###      "1" branch dialling {{sinchNumber}}@sip.rtc.elevenlabs.io:5060
+### 1b. call.incoming with ELEVENLABS_SIP_NUMBER set -> the same, dialling
+###      {{configuredNumber}}@sip.rtc.elevenlabs.io:5060 instead
+### 2-3. call.menu -> 204 (the menu resolved the input inline)
+### 4. call.hangup -> 204, logs the call result
+### 5-6. Conversation Init -> 200 with dynamic variables
+### 7-9. Post-Call -> 200, logs transcript
+
+### ======================================
+### Usage Notes:
+### ======================================
+### - Set ELEVENLABS_AGENT_ID in appsettings.json and store ELEVENLABS_API_KEY with `sinch secrets`
+### - Drop "to" from request 1 with ELEVENLABS_SIP_NUMBER empty and auto-configuration
+###   off: the "1" branch apologises and hangs up instead of dialling
+### - Configure webhooks in ElevenLabs dashboard:
+###   Conversation Init: https://your-function.fn-dev.sinch.com/webhook/elevenlabs/conversation-init
+###   Post-Call: https://your-function.fn-dev.sinch.com/webhook/elevenlabs/post-call
+### - No API key required for inbound calls (authentication via SIP)

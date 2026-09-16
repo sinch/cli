@@ -1,0 +1,42 @@
+{
+  "name": "sms-autoresponder",
+  "displayName": "SMS Autoresponder",
+  "description": "Automatically reply to inbound SMS messages. Includes a web dashboard to set your auto-reply message.",
+  "runtime": "csharp",
+  "category": "messaging",
+  "tags": ["conversation-api", "sms", "autoresponder", "dashboard"],
+  "difficulty": "beginner",
+  "features": ["cache", "conversation"],
+  "requirements": {
+    "sinchServices": ["conversation"]
+  },
+  "variables": {
+    "CONVERSATION_APP_ID": {
+      "description": "Sinch Conversation API App ID (from Dashboard)",
+      "required": true
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "description": "Dashboard: view and update the auto-reply message"
+    },
+    {
+      "path": "/config",
+      "method": "GET",
+      "description": "Get current auto-reply message"
+    },
+    {
+      "path": "/config",
+      "method": "POST",
+      "description": "Update auto-reply message"
+    },
+    {
+      "path": "/webhook/conversation",
+      "method": "POST",
+      "description": "Conversation API webhook: receives inbound SMS and sends auto-reply"
+    }
+  ]
+}

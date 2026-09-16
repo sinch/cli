@@ -1,0 +1,84 @@
+### SMS Autoresponder Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. Dashboard — Get the HTML page
+GET {{host}}/dashboard
+
+### 2. Get current auto-reply config
+GET {{host}}/config
+
+### 3. Update auto-reply message
+POST {{host}}/config
+Content-Type: {{contentType}}
+
+{
+  "reply": "Thanks for reaching out! We'll get back to you shortly."
+}
+
+### 4. Webhook — Inbound SMS message (MESSAGE_INBOUND)
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:14.548916Z",
+  "event_time": "2025-12-15T23:01:14.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hello, is anyone there?"
+      }
+    },
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:01:14.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {
+    "SMS": {
+      "udh_content": ""
+    }
+  }
+}
+
+### 5. Webhook — Delivery receipt (should be ignored)
+# Non-message events are acknowledged but not processed
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:20.000Z",
+  "event_time": "2025-12-15T23:01:20.000Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYJ",
+    "direction": "TO_CONTACT"
+  },
+  "message_delivery_report": {
+    "message_id": "msg_123456",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "status": "DELIVERED",
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
+    }
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}

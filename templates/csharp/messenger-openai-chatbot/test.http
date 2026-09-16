@@ -1,0 +1,136 @@
+### Health check
+GET http://localhost:3000/health
+
+### Simulate MESSAGE_INBOUND webhook (text message via SMS)
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:14.548916Z",
+  "event_time": "2025-12-15T23:01:14.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hello! I need help with my order."
+      }
+    },
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:01:14.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {
+    "SMS": {
+      "udh_content": ""
+    }
+  }
+}
+
+### Simulate MESSAGE_INBOUND webhook (follow-up message)
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:02:00.000Z",
+  "event_time": "2025-12-15T23:02:00.000Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYH",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "What's the status of order #12345?"
+      }
+    },
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:02:00.000Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {
+    "SMS": {
+      "udh_content": ""
+    }
+  }
+}
+
+### Simulate MESSAGE_INBOUND via Messenger channel
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:14.548916Z",
+  "event_time": "2025-12-15T23:01:14.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYI",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, can you help me?"
+      }
+    },
+    "channel_identity": {
+      "channel": "MESSENGER",
+      "identity": "1234567890"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXF",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:01:14.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}
+
+### Simulate MESSAGE_DELIVERY webhook
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:20.000Z",
+  "event_time": "2025-12-15T23:01:20.000Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYJ",
+    "direction": "TO_CONTACT"
+  },
+  "message_delivery_report": {
+    "message_id": "msg_123456",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "status": "DELIVERED",
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
+    }
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}

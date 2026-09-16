@@ -1,0 +1,48 @@
+### SMS Autoresponder Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. Dashboard — Get the HTML page
+GET {{host}}/
+
+### 2. Get current auto-reply config
+GET {{host}}/config
+
+### 3. Update auto-reply message
+POST {{host}}/config
+Content-Type: {{contentType}}
+
+{
+  "reply": "Thanks for reaching out! We'll get back to you shortly."
+}
+
+### 4. Webhook — Inbound SMS message
+# Simulates a Conversation API callback with an inbound text message
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "contact_id": "contact-abc-123",
+  "message": {
+    "contact_message": {
+      "text_message": {
+        "text": "Hello, is anyone there?"
+      }
+    }
+  }
+}
+
+### 5. Webhook — Delivery receipt (should be ignored)
+# Non-message events are acknowledged but not processed
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "contact_id": "contact-abc-123",
+  "message_delivery_report": {
+    "message_id": "msg-456",
+    "status": "DELIVERED"
+  }
+}

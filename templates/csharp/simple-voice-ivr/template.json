@@ -1,0 +1,34 @@
+{
+  "name": "simple-voice-ivr",
+  "displayName": "Simple Voice IVR",
+  "description": "A basic Yes/No interactive voice response system using Sinch Voice API with DTMF input handling",
+  "runtime": "csharp",
+  "category": "voice",
+  "tags": ["ivr", "voice", "voice-v2", "beginner-friendly"],
+  "difficulty": "beginner",
+  "features": ["voice"],
+  "requirements": {
+    "sinchServices": ["voice"]
+  },
+  "variables": {
+    "COMPANY_NAME": {
+      "description": "Company name used in voice prompts",
+      "default": "Your Company"
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that routes calls to this function"
+    },
+    "VERBOSE": {
+      "description": "Enable detailed logging",
+      "default": "false"
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 call events - call.incoming, call.menu, call.hangup"
+    }
+  ]
+}

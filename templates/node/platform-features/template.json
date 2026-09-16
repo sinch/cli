@@ -1,0 +1,42 @@
+{
+  "name": "platform-features",
+  "displayName": "Platform Features Showcase",
+  "description": "Demonstrates cache, persistent storage, and SQLite database in a practical note-taking API.",
+  "runtime": "node",
+  "category": "general",
+  "tags": ["cache", "storage", "database", "persistence", "educational"],
+  "difficulty": "intermediate",
+  "features": ["cache", "storage", "database"],
+  "requirements": {
+    "sinchServices": []
+  },
+  "variables": {},
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/notes",
+      "method": "POST",
+      "description": "Create a note (writes cache + storage backup)"
+    },
+    {
+      "path": "/notes",
+      "method": "GET",
+      "description": "Get a note by key (query: ?key=name)"
+    },
+    {
+      "path": "/list",
+      "method": "GET",
+      "description": "List all note keys from storage"
+    },
+    {
+      "path": "/stats",
+      "method": "GET",
+      "description": "Read operation counts from SQLite"
+    },
+    {
+      "path": "/health",
+      "method": "GET",
+      "description": "Verify all three persistence layers"
+    }
+  ]
+}

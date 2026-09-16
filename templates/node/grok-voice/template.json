@@ -1,0 +1,61 @@
+{
+  "name": "grok-voice",
+  "displayName": "Grok Voice Agent (xAI)",
+  "description": "Answer inbound calls with an xAI Grok speech-to-speech voice agent, bridged over SIP",
+  "runtime": "node",
+  "category": "voice",
+  "tags": [
+    "voice",
+    "ai",
+    "xai",
+    "grok",
+    "sip",
+    "inbound",
+    "conversational-ai"
+  ],
+  "difficulty": "intermediate",
+  "features": [
+    "voice"
+  ],
+  "requirements": {
+    "sinchServices": [
+      "voice"
+    ],
+    "externalServices": [
+      "xai"
+    ]
+  },
+  "variables": {
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that posts call events to this function. Without it the platform has nowhere to send call.incoming and the number never reaches the agent.",
+      "required": true
+    },
+    "XAI_SIP_NUMBER": {
+      "description": "Your Direct SIP phone number as registered with xAI, in E.164 format. This is the SIP user part, not an agent id; xAI routes the call to whichever agent is attached to the number.",
+      "required": true
+    },
+    "XAI_SIP_DOMAIN": {
+      "description": "xAI SIP host that receives the INVITE",
+      "default": "sip.voice.x.ai"
+    },
+    "XAI_MAX_CALL_DURATION": {
+      "description": "Hard cap on call length in seconds. Grok bills $0.05 per minute of audio",
+      "default": "1800"
+    },
+    "XAI_SIP_PORT": {
+      "description": "xAI SIP port. 5061 with TLS is what completes the bridge on a live call; a registration reports 5060 but calls on it fail.",
+      "default": "5061"
+    },
+    "XAI_SIP_TRANSPORT": {
+      "description": "SIP transport for the INVITE: UDP, TCP or TLS. Must match XAI_SIP_PORT.",
+      "default": "TLS"
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/config",
+      "method": "GET",
+      "description": "Reports the resolved Grok agent SIP URI (the runtime owns /health)"
+    }
+  ]
+}

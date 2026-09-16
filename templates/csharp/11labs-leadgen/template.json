@@ -1,0 +1,66 @@
+{
+  "name": "11labs-leadgen",
+  "displayName": "AI Lead Generation (ElevenLabs)",
+  "description": "Make outbound calls using ElevenLabs AI agents for lead generation, appointment reminders, and surveys",
+  "runtime": "csharp",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "elevenlabs", "outbound", "lead-generation", "conversational-ai"],
+  "difficulty": "intermediate",
+  "features": ["voice"],
+  "requirements": {
+    "sinchServices": ["voice"]
+  },
+  "variables": {
+    "ELEVENLABS_AGENT_ID": {
+      "description": "Your ElevenLabs agent ID (found in Conversational AI → Your Agent → Settings)",
+      "required": true
+    },
+    "ELEVENLABS_AUTO_CONFIGURE": {
+      "description": "Auto configure ElevenLabs integration on startup (strongly recommended: if disabled you must import SIP trunks into ElevenLabs manually)",
+      "default": "true"
+    },
+    "ELEVENLABS_PHONE_NUMBER_ID": {
+      "description": "ElevenLabs phone number ID, such as phnum_abc123. Auto-configuration writes it back on startup",
+      "required": false
+    },
+    "ELEVENLABS_SIP_NUMBER": {
+      "description": "Only needed when ELEVENLABS_AUTO_CONFIGURE is false: the number imported into ElevenLabs, in E.164. It is the SIP user part ElevenLabs routes on",
+      "required": false
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice v2 service that owns the calls. Set it and a correctly signed call.* webhook from any other service is refused",
+      "required": false
+    },
+    "CALL_API_USERNAME": {
+      "description": "Username callers must send as HTTP Basic Auth to POST /call/make",
+      "required": true
+    }
+  },
+  "secrets": {
+    "ELEVENLABS_API_KEY": {
+      "description": "Your ElevenLabs API key from elevenlabs.io (starts with sk_)",
+      "required": true
+    },
+    "CALL_API_PASSWORD": {
+      "description": "Password paired with CALL_API_USERNAME",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/call/make",
+      "method": "POST",
+      "description": "Make an outbound call with ElevenLabs AI agent"
+    },
+    {
+      "path": "/webhook/elevenlabs/post-call",
+      "method": "POST",
+      "description": "Receive post-call transcript and metadata from ElevenLabs"
+    },
+    {
+      "path": "/health",
+      "method": "GET",
+      "description": "Health check endpoint"
+    }
+  ]
+}

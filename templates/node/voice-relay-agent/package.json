@@ -1,0 +1,26 @@
+{
+  "name": "voice-relay-agent",
+  "version": "1.0.0",
+  "description": "Sinch Functions function: voice-relay-agent",
+  "type": "module",
+  "main": "dist/function.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "sinch-runtime",
+    "dev": "nodemon --watch . --ignore dist/ --ignore .sinch/ -e ts --exec \"npm run build && sinch-runtime\""
+  },
+  "dependencies": {
+    "@sinch/functions-runtime": ">=0.5.17 <1.0.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.13",
+    "nodemon": "^3.1.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "number-masking",
+  "displayName": "Number Masking",
+  "description": "Anonymous communication between two parties through a Sinch number with session management and call routing",
+  "runtime": "csharp",
+  "category": "voice",
+  "tags": ["masking", "voice", "voice-v2", "privacy", "routing", "session-management"],
+  "difficulty": "intermediate",
+  "features": ["cache", "voice"],
+  "requirements": {
+    "sinchServices": ["voice"]
+  },
+  "variables": {
+    "SINCH_NUMBER": {
+      "description": "The Sinch number used for masking calls",
+      "default": "+15558881234"
+    },
+    "MAX_SESSION_DURATION_MINUTES": {
+      "description": "Maximum allowed session duration in minutes",
+      "default": "1440"
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that delivers call.* webhooks to this function"
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 webhook - every call.* event arrives here"
+    },
+    {
+      "path": "/v1/mask",
+      "method": "POST",
+      "description": "Create new masking session"
+    },
+    {
+      "path": "/v1/mask/{sessionId}",
+      "method": "GET",
+      "description": "Get masking session status"
+    },
+    {
+      "path": "/v1/mask/{sessionId}",
+      "method": "DELETE",
+      "description": "Delete masking session"
+    }
+  ]
+}

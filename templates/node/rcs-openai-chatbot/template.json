@@ -1,0 +1,60 @@
+{
+  "name": "rcs-openai-chatbot",
+  "displayName": "RCS AI Chatbot (OpenAI)",
+  "description": "Send RCS appointment reminders and reply to inbound messages with an AI chatbot. Includes a dashboard (public/index.html), private data (assets/contacts.csv), and OpenAI conversation memory.",
+  "runtime": "node",
+  "category": "messaging",
+  "tags": ["conversation-api", "rcs", "sms", "openai", "chatbot", "ai"],
+  "difficulty": "intermediate",
+  "features": ["cache", "assets", "conversation"],
+  "requirements": {
+    "sinchServices": ["conversation"],
+    "externalServices": ["openai"]
+  },
+  "variables": {
+    "LANDING_PAGE_ENABLED": {
+      "description": "Show Sinch landing page at / (set to false to serve your own home endpoint)",
+      "default": "false"
+    },
+    "CONVERSATION_APP_ID": {
+      "description": "Sinch Conversation API App ID (from Dashboard)",
+      "required": true
+    },
+    "OPENAI_MODEL": {
+      "description": "OpenAI model to use for responses",
+      "default": "gpt-4o-mini"
+    },
+    "SYSTEM_PROMPT": {
+      "description": "System prompt for AI personality",
+      "default": "You are a helpful assistant. Be concise and friendly."
+    }
+  },
+  "secrets": {
+    "OPENAI_API_KEY": {
+      "description": "Your OpenAI API key",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "GET",
+      "description": "Appointment reminder dashboard (auto-served from public/index.html)"
+    },
+    {
+      "path": "/contacts",
+      "method": "GET",
+      "description": "Return contact list from assets/contacts.csv as JSON"
+    },
+    {
+      "path": "/sendReminder",
+      "method": "POST",
+      "description": "Send an RCS appointment reminder to a contact"
+    },
+    {
+      "path": "/webhook/conversation",
+      "method": "POST",
+      "description": "Conversation API webhook: inbound messages replied to by AI chatbot"
+    }
+  ]
+}

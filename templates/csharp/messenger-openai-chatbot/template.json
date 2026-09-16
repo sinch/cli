@@ -1,0 +1,54 @@
+{
+  "name": "messenger-openai-chatbot",
+  "displayName": "Messenger AI Chatbot (OpenAI)",
+  "description": "AI-powered chatbot for Facebook Messenger using Sinch Conversation API and OpenAI Responses API with conversation memory",
+  "runtime": "csharp",
+  "category": "messaging",
+  "tags": ["conversation-api", "messenger", "openai", "chatbot", "ai", "whatsapp", "sms"],
+  "difficulty": "intermediate",
+  "features": ["conversation"],
+  "requirements": {
+    "sinchServices": ["conversation"],
+    "externalServices": ["openai"]
+  },
+  "variables": {
+    "CONVERSATION_APP_ID": {
+      "description": "Sinch Conversation API App ID (from Dashboard)",
+      "required": true
+    },
+    "OPENAI_MODEL": {
+      "description": "OpenAI model to use for responses",
+      "default": "gpt-4o-mini"
+    },
+    "SYSTEM_PROMPT": {
+      "description": "System prompt for AI personality",
+      "default": "You are a helpful customer service assistant. Be concise and friendly."
+    },
+    "VERBOSE": {
+      "description": "Enable verbose logging",
+      "default": "false"
+    },
+    "FROM_NUMBER": {
+      "description": "Your SMS sender number in E.164 format (required for SMS channel only)",
+      "required": false
+    }
+  },
+  "secrets": {
+    "OPENAI_API_KEY": {
+      "description": "Your OpenAI API key",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/webhook/conversation",
+      "method": "POST",
+      "description": "Conversation API webhook endpoint"
+    },
+    {
+      "path": "/health",
+      "method": "GET",
+      "description": "Health check endpoint"
+    }
+  ]
+}

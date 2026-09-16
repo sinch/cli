@@ -1,0 +1,51 @@
+### Simple Voice IVR Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 0. GET / — root route
+# Answers 200 with a small JSON greeting from the `home` export
+GET {{host}}/
+
+### 1. call.incoming — inbound call reaches the function root
+# Answers the call and starts the "main" menu
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "serviceId": "6bfa9949-898e-428b-b194-b3c1c81d133f",
+    "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+    "to": { "type": "PHONE", "phone": { "number": "+15559876543" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 2. call.menu — collected digits handed back to the function
+# This menu resolves 1 and 2 itself, so a real call never sends this; it exercises the `manage`
+# handler that a menu without match()/onFail() would reach
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.menu",
+  "call": { "callId": "01LOCALTEST0000000000000001" },
+  "menu": { "menuName": "main", "input": "9" }
+}
+
+### 3. call.hangup — call ended
+# Logged only, so the function answers 204
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "callResult": "COMPLETED"
+  }
+}

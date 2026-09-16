@@ -1,0 +1,224 @@
+### Number Masking Function - Test Scenarios
+### Dev server running on: http://localhost:3000
+
+@baseUrl = http://localhost:3000
+@sinchNumber = 15558881234
+@numberA = 14155551234
+@numberB = 14155555678
+
+# Protected endpoints use [Authorize]: HTTP Basic Auth with your project API key and secret.
+# In local dev, auth is bypassed when PROJECT_ID_API_KEY is not set.
+# For deployed functions, use: curl -u YOUR_API_KEY:YOUR_API_SECRET https://your-function-url/v1/mask
+
+### ======================================
+### SESSION MANAGEMENT APIs
+### ======================================
+
+### 1. Create Masking Session - Creates bidirectional mapping
+POST {{baseUrl}}/v1/mask
+Content-Type: application/json
+
+{
+  "numberA": "{{numberA}}",
+  "numberB": "{{numberB}}",
+  "sessionDurationMinutes": 60,
+  "metadata": {
+    "purpose": "test",
+    "created_by": "admin"
+  }
+}
+
+### 2. Get Session Status (using NumberA + SinchNumber as sessionId)
+GET {{baseUrl}}/v1/mask/{{numberA}}{{sinchNumber}}
+
+### 3. Get Session Status (using NumberB + SinchNumber as sessionId)
+GET {{baseUrl}}/v1/mask/{{numberB}}{{sinchNumber}}
+
+### ======================================
+### VOICE API V2 WEBHOOKS (all on POST /)
+### ======================================
+
+### 4. call.incoming - Party A calls the Sinch Number
+### Should answer, join bridge 'bridge' and dial Party B with the Sinch number as caller id,
+### plus events.onHangup: [{ "command": "hangup", "callName": "destination" }] so that the
+### caller hanging up first also ends the leg dialled out to Party B
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "call-123-from-a",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/call-123-from-a",
+    "from": { "type": "PHONE", "phone": { "number": "{{numberA}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } }
+  }
+}
+
+### 5. call.incoming - Party B calls the Sinch Number
+### Should route to Party A the same way
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "call-456-from-b",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/call-456-from-b",
+    "from": { "type": "PHONE", "phone": { "number": "{{numberB}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } }
+  }
+}
+
+### 6. call.incoming - Unauthorized Caller
+### No session for this number, so it should answer, say so and hang up
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "call-789-unauthorized",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/call-789-unauthorized",
+    "from": { "type": "PHONE", "phone": { "number": "+19995551234" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } }
+  }
+}
+
+### 7. call.hangup - the call ended
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "call-123-from-a",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/call-123-from-a"
+  }
+}
+
+### ======================================
+### CLEANUP
+### ======================================
+
+### 8. Delete Session (using NumberA + SinchNumber)
+DELETE {{baseUrl}}/v1/mask/{{numberA}}{{sinchNumber}}
+
+### 9. Delete Session (using NumberB + SinchNumber)
+DELETE {{baseUrl}}/v1/mask/{{numberB}}{{sinchNumber}}
+
+### ======================================
+### TEST AFTER DELETION
+### ======================================
+
+### 10. Missing session - Should get the "session expired" message
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "call-expired",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/call-expired",
+    "from": { "type": "PHONE", "phone": { "number": "{{numberA}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } }
+  }
+}
+
+### ======================================
+### E.164 NUMBERS
+### ======================================
+
+### 11. Create Masking Session with '+'-prefixed numbers
+POST {{baseUrl}}/v1/mask
+Content-Type: application/json
+
+{
+  "numberA": "+{{numberA}}",
+  "numberB": "+{{numberB}}",
+  "sessionDurationMinutes": 60
+}
+
+### 12. call.incoming - E.164 from and to
+### Session ids strip '+', so this must route to Party B, not report a missing session
+POST {{baseUrl}}/
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "call-e164-from-a",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/call-e164-from-a",
+    "from": { "type": "PHONE", "phone": { "number": "+{{numberA}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "+{{sinchNumber}}" } }
+  }
+}
+
+### ======================================
+### Expected Test Results:
+### ======================================
+### 1. Create Session -> 201 with sessionIds array
+### 2-3. Get Session -> 200 with session details
+### 4. call.incoming from A -> commands: answer, bridgeCall 'bridge', dial B from the Sinch number,
+###    callName 'origin' and events.onHangup hanging up 'destination'
+### 5. call.incoming from B -> the same, dialling A
+### 6. Unauthorized -> commands: answer, the expired message, hangup
+### 7. call.hangup -> 204 No Content (nothing to clean up, the session TTL does that)
+### 8-9. Delete -> 204 No Content
+### 10. Missing session -> commands: answer, the expired message, hangup
+### 11. Create Session (E.164) -> 201 with the same digit-only sessionIds as 1
+### 12. call.incoming with E.164 from/to -> dials B, not the expired message

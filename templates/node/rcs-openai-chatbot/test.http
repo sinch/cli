@@ -1,0 +1,58 @@
+### RCS AI Chatbot Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. Dashboard — served from public/index.html
+GET {{host}}/
+
+### 2. Get contacts list (parsed from assets/contacts.csv)
+GET {{host}}/contacts
+
+### 3. Send appointment reminder via RCS/SMS
+POST {{host}}/sendReminder
+Content-Type: {{contentType}}
+
+{
+  "phone": "+15551234567",
+  "name": "Alice Johnson",
+  "time": "March 15 at 2:00 PM"
+}
+
+### 4. Webhook — Inbound message (triggers AI chatbot reply)
+# Simulates a Conversation API callback with an inbound text message
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "message": {
+    "direction": "TO_APP",
+    "contact_id": "contact-xyz-789",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, I'd like to reschedule my appointment"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    }
+  }
+}
+
+### 5. Webhook — Non-message event (should be ignored)
+# Delivery reports and other non-inbound events are acknowledged
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "message": {
+    "direction": "TO_CONTACT",
+    "contact_id": "contact-xyz-789",
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    }
+  }
+}

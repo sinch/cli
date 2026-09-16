@@ -1,0 +1,65 @@
+{
+  "name": "voice-relay-echo",
+  "displayName": "Voice Relay Echo",
+  "description": "The no-key way to hear Sinch Voice Relay work — answers a call and echoes back everything you say, with a live transcript dashboard. No LLM, no external keys.",
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "relay"],
+  "difficulty": "beginner",
+  "features": ["voice", "voice-v2"],
+  "requirements": {
+    "sinchServices": ["voice"]
+  },
+  "variables": {
+    "LANDING_PAGE_ENABLED": {
+      "description": "Show the Sinch landing page at / (set to false to serve the transcript dashboard instead)",
+      "default": "false"
+    },
+    "COMPANY_NAME": {
+      "description": "Company name used in the default greeting",
+      "default": "Your Company"
+    },
+    "TTS_VOICE": {
+      "description": "Sinch text-to-speech voice used to read replies to the caller",
+      "default": "Emma"
+    },
+    "STT_LANGUAGE": {
+      "description": "BCP-47 language tag Sinch uses to transcribe the caller's speech",
+      "default": "en-US"
+    },
+    "GREETING": {
+      "description": "Spoken greeting played when the relay leg connects",
+      "default": "Hello! Thanks for calling."
+    },
+    "ECHO_PREFIX": {
+      "description": "Text spoken before each echoed line",
+      "default": "You said:"
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that routes calls to this function"
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 call.* webhook — answers, bridges, and dials the Voice Relay leg"
+    },
+    {
+      "path": "/relay",
+      "method": "WEBSOCKET",
+      "description": "Voice Relay text protocol — connect/answer/text/prompt/interrupt/dtmf. Echoes every caller turn back with ECHO_PREFIX. Not part of the OpenAPI/SVAML contract; see README."
+    },
+    {
+      "path": "/",
+      "method": "GET",
+      "description": "Live transcript dashboard, auto-refreshing every 2s (auto-served from public/index.html)"
+    },
+    {
+      "path": "/transcript",
+      "method": "GET",
+      "description": "Transcript lines grouped by call, newest call first, with per-line and per-call average latency"
+    }
+  ]
+}

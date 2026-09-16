@@ -1,0 +1,65 @@
+{
+  "name": "realtime-deepgram",
+  "displayName": "Realtime Voice: Deepgram Agent",
+  "description": "A voice agent using Deepgram's Voice Agent API. Single WebSocket orchestrates Nova STT, an LLM of your choice, and Aura TTS.",
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "deepgram", "realtime", "benchmark"],
+  "difficulty": "intermediate",
+  "features": ["voice"],
+  "requirements": {
+    "sinchServices": ["voice"],
+    "externalServices": ["deepgram"]
+  },
+  "variables": {
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service id. The runtime checks it against the service id in each webhook's Authorization header once VOICE_SERVICE_SECRET is set",
+      "required": false
+    },
+    "BUSINESS_NAME": {
+      "description": "Your business name, used in greetings and spoken responses",
+      "required": true
+    },
+    "AGENT_NAME": {
+      "description": "Name for the AI agent (e.g. Mav, Alex, Sam)",
+      "required": true
+    },
+    "TIMEZONE": {
+      "description": "Timezone for date/time calculations (IANA format, e.g. America/Los_Angeles)",
+      "default": "America/Los_Angeles"
+    },
+    "ESCALATION_PHONE": {
+      "description": "Phone number to transfer calls to when a caller requests a human (e.g. +15551234567)",
+      "required": false
+    },
+    "DG_STT_MODEL": {
+      "description": "Deepgram STT model",
+      "default": "nova-3"
+    },
+    "DG_TTS_VOICE": {
+      "description": "Deepgram Aura-2 voice (thalia, apollo, athena, orion, luna, etc.)",
+      "default": "aura-2-thalia-en"
+    },
+    "DG_LLM_PROVIDER": {
+      "description": "LLM provider: open_ai, anthropic, google, groq, aws_bedrock, nvidia",
+      "default": "open_ai"
+    },
+    "DG_LLM_MODEL": {
+      "description": "LLM model ID for the chosen provider",
+      "default": "gpt-4o-mini"
+    }
+  },
+  "secrets": {
+    "DEEPGRAM_API_KEY": {
+      "description": "Deepgram API key from console.deepgram.com",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/voiceWebhook",
+      "method": "POST",
+      "description": "Voice API v2 call lifecycle webhook. On call.incoming it answers, bridges, and dials a 16 kHz STREAM leg at this function's /stream WebSocket"
+    }
+  ]
+}

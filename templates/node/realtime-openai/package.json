@@ -1,0 +1,29 @@
+{
+  "name": "rt-openai",
+  "version": "1.0.0",
+  "description": "Sinch Functions function: rt-openai",
+  "type": "module",
+  "main": "dist/function.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "sinch-runtime",
+    "dev": "nodemon --watch . --ignore dist/ --ignore .sinch/ -e ts --exec \"npm run build && sinch-runtime\""
+  },
+  "dependencies": {
+    "@openai/agents": "^0.8.2",
+    "@sinch/functions-runtime": ">=0.5.17 <1.0.0",
+    "ws": "^8.18.0",
+    "zod": "^4.3.6"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.13",
+    "nodemon": "^3.1.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,102 @@
+### Number Masking Test Requests (Voice API v2)
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+### Voice API v2 posts every call.* event to POST /, routed by the event name in the body
+
+@host = http://localhost:3000
+@contentType = application/json
+@sinchNumber = +15558881234
+@numberA = +15551234567
+@numberB = +15559876543
+
+# Protected endpoints use Basic Auth with your project API key/secret.
+# In local dev, auth is bypassed when PROJECT_ID_API_KEY is not set.
+# For deployed functions, use: curl -u YOUR_API_KEY:YOUR_API_SECRET https://your-function-url/mask
+
+### 1. Create Masking Session
+# Creates a new number masking session between two parties
+POST {{host}}/mask
+Content-Type: {{contentType}}
+
+{
+  "numberA": "{{numberA}}",
+  "numberB": "{{numberB}}",
+  "sessionDurationMinutes": 60,
+  "metadata": {
+    "customerOrderId": "ORDER-123",
+    "deliveryType": "food"
+  }
+}
+
+### 2. Get Session Status
+# Gets the status of an existing session using numberA and numberB
+GET {{host}}/getMask?numberA=%2B15551234567&numberB=%2B15559876543
+Content-Type: {{contentType}}
+
+### 3. call.incoming - Party A Calls Sinch Number
+# Expect answer, bridgeCall 'bridge' and a dial to Party B whose `from` is the Sinch number,
+# plus `events.onHangup` ending the 'destination' leg when Party A hangs up first
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "from": { "type": "PHONE", "phone": { "number": "{{numberA}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 4. call.incoming - Party B Calls Sinch Number
+# The mapping is symmetric, so this one dials Party A instead
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000003",
+    "sessionId": "01LOCALTEST0000000000000004",
+    "from": { "type": "PHONE", "phone": { "number": "{{numberB}}" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 5. call.incoming - Unknown Caller
+# No session for this number, so expect answer, the expired message and hangup
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000005",
+    "sessionId": "01LOCALTEST0000000000000006",
+    "from": { "type": "PHONE", "phone": { "number": "+15557777777" } },
+    "to": { "type": "PHONE", "phone": { "number": "{{sinchNumber}}" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 6. call.hangup - Call Ended
+# Logs and returns nothing, so the runtime answers 204. The session TTL does the cleanup
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "callResult": "COMPLETED",
+    "durationSeconds": 180
+  }
+}
+
+### 7. Delete Masking Session
+# Deletes an active masking session using numberA and numberB
+DELETE {{host}}/deleteMask?numberA=%2B15551234567&numberB=%2B15559876543
+Content-Type: {{contentType}}

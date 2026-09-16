@@ -1,0 +1,62 @@
+{
+  "name": "realtime-openai",
+  "displayName": "Realtime Voice: OpenAI",
+  "description": "A voice agent using OpenAI's Realtime API for native audio-in/audio-out with tool calling. No separate STT or TTS needed.",
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "openai", "realtime", "benchmark"],
+  "difficulty": "intermediate",
+  "features": ["voice"],
+  "requirements": {
+    "sinchServices": ["voice"],
+    "externalServices": ["openai"]
+  },
+  "variables": {
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service ID — routes call.* webhooks to this function",
+      "required": true
+    },
+    "BUSINESS_NAME": {
+      "description": "Your business name, used in greetings and spoken responses",
+      "required": true
+    },
+    "AGENT_NAME": {
+      "description": "Name for the AI agent (e.g. Mav, Alex, Sam)",
+      "required": true
+    },
+    "TIMEZONE": {
+      "description": "Timezone for date/time calculations (IANA format, e.g. America/Los_Angeles)",
+      "default": "America/Los_Angeles"
+    },
+    "ESCALATION_PHONE": {
+      "description": "Phone number to transfer calls to when a caller requests a human (e.g. +15551234567)",
+      "required": false
+    },
+    "OPENAI_MODEL": {
+      "description": "OpenAI Realtime model ID",
+      "default": "gpt-realtime-mini"
+    },
+    "OPENAI_VOICE": {
+      "description": "OpenAI voice (alloy, ash, ballad, coral, echo, sage, shimmer, verse, marin, cedar)",
+      "default": "coral"
+    }
+  },
+  "secrets": {
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key with Realtime API access",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/voiceWebhook",
+      "method": "POST",
+      "description": "Voice API v2 call.* webhook, bridges the caller and dials a STREAM leg"
+    },
+    {
+      "path": "/stream",
+      "method": "WEBSOCKET",
+      "description": "Media socket the STREAM leg connects to, PCM16 at 16kHz"
+    }
+  ]
+}

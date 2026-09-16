@@ -1,0 +1,36 @@
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. call.incoming — answers, bridges into "main", and dials the /relay Voice Relay leg
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "serviceId": "6bfa9949-898e-428b-b194-b3c1c81d133f",
+    "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+    "to": { "type": "PHONE", "phone": { "number": "+15559876543" } },
+    "direction": "INBOUND"
+  }
+}
+
+### 2. call.hangup — caller hung up; the response's onHangup hangs up the relay leg
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "callResult": "COMPLETED"
+  }
+}
+
+### 3. GET /transcript — transcript lines grouped by call, with per-call average latency
+GET {{host}}/transcript
+
+### 4. GET / — live transcript dashboard
+GET {{host}}/

@@ -1,0 +1,44 @@
+@host = http://localhost:3000
+
+### (/health belongs to the runtime, not to this function — hence /conversations)
+### List recent conversations
+GET {{host}}/conversations
+
+### call.incoming — answers, bridges, and dials the STREAM leg at /stream
+POST {{host}}/voiceWebhook
+Content-Type: application/json
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "test-call-001",
+    "sessionId": "test-session-001",
+    "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+    "to": { "type": "PHONE", "phone": { "number": "+15559876543" } }
+  }
+}
+
+### call.answered — the STREAM leg came up; its plan was inlined, so nothing to answer with
+POST {{host}}/voiceWebhook
+Content-Type: application/json
+
+{
+  "event": "call.answered",
+  "call": {
+    "callId": "test-call-002",
+    "sessionId": "test-session-001",
+    "callName": "agent"
+  }
+}
+
+### call.hangup — flushes buffered logs and returns 204
+POST {{host}}/voiceWebhook
+Content-Type: application/json
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "test-call-001",
+    "sessionId": "test-session-001"
+  }
+}

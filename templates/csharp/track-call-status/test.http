@@ -1,0 +1,105 @@
+### Track Call Status Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. call.incoming — inbound call reaches the function root
+# Answers, plays GREETING_TEXT, and hangs up
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "6bfa9949-898e-428b-b194-b3c1c81d133f",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001",
+    "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+    "to": { "type": "PHONE", "phone": { "number": "+15559876543" } }
+  }
+}
+
+### 2. call.answered — lifecycle notification, logged and answered 204
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.answered",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "6bfa9949-898e-428b-b194-b3c1c81d133f",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001"
+  }
+}
+
+### 3. call.amd.human — answering machine detection result, routed through the Fallback handler
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.amd.human",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "6bfa9949-898e-428b-b194-b3c1c81d133f",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001"
+  }
+}
+
+### 4. call.hangup — call ended, logged and answered 204
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "01LOCALTEST0000000000000001",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "6bfa9949-898e-428b-b194-b3c1c81d133f",
+    "sessionId": "01LOCALTEST0000000000000002",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "COMPLETED",
+    "callReason": "CALLEE_HANGUP",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/01LOCALTEST0000000000000001"
+  }
+}
+
+### 5. GET /calls — latest 100 calls grouped by call_id
+GET {{host}}/calls
+
+### 6. GET /calls/{callId} — every event recorded for one call
+GET {{host}}/calls/01LOCALTEST0000000000000001
+
+### 7. GET /events?event=call.hangup&limit=50 — filtered raw event log
+GET {{host}}/events?event=call.hangup&limit=50
+
+### 8. GET /dashboard - live dashboard
+GET {{host}}/dashboard

@@ -1,0 +1,50 @@
+{
+  "name": "inbound-call-bridge",
+  "displayName": "Inbound Call Bridge",
+  "description": "Answer an inbound PSTN call, bridge it to an agent, and fall back to a second number when the agent never answers, on Sinch Voice API v2",
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "bridge", "call-forwarding", "pstn"],
+  "difficulty": "intermediate",
+  "features": ["voice", "voice-v2"],
+  "requirements": {
+    "sinchServices": ["voice"]
+  },
+  "variables": {
+    "AGENT_NUMBER": {
+      "description": "Agent phone number to bridge inbound calls to, E.164",
+      "required": true
+    },
+    "FALLBACK_NUMBER": {
+      "description": "Second number to try, E.164, when the agent never answers (optional)"
+    },
+    "RING_TIMEOUT": {
+      "description": "Seconds to ring the agent (and the fallback) before giving up",
+      "default": "20"
+    },
+    "GREETING_TEXT": {
+      "description": "Text played to the caller right after answer",
+      "default": "Thanks for calling. Please hold while we connect you."
+    },
+    "NO_ANSWER_TEXT": {
+      "description": "Text played to the caller when neither the agent nor the fallback answers",
+      "default": "Sorry, nobody is available to take your call right now. Goodbye."
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that routes calls to this function"
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 call events - call.incoming, call.hangup, call.failed"
+    },
+    {
+      "path": "/transfer",
+      "method": "POST",
+      "description": "Move a live call to another number: { callId, to }"
+    }
+  ]
+}

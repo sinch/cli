@@ -1,0 +1,76 @@
+### Simple Voice IVR Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. call.incoming - an inbound call arrived
+# Answers with the "main" menu
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "test-call-123",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/test-call-123",
+    "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+    "to": { "type": "PHONE", "phone": { "number": "+15559876543" } }
+  }
+}
+
+### 2. call.menu - the caller pressed 1
+# The menu already ran its match commands in-call, so this answers 204
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.menu",
+  "call": {
+    "callId": "test-call-123",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/test-call-123"
+  },
+  "menu": {
+    "menuName": "main",
+    "input": "1"
+  }
+}
+
+### 3. call.hangup - the call ended
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "test-call-123",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/test-call-123"
+  }
+}

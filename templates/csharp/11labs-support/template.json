@@ -1,0 +1,53 @@
+{
+  "name": "11labs-support",
+  "displayName": "AI Customer Support (ElevenLabs)",
+  "description": "Connect inbound calls to ElevenLabs AI agents for customer support, routing, and information services",
+  "runtime": "csharp",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "elevenlabs", "inbound", "customer-support", "conversational-ai", "ivr"],
+  "difficulty": "intermediate",
+  "features": ["voice"],
+  "requirements": {
+    "sinchServices": ["voice"]
+  },
+  "variables": {
+    "ELEVENLABS_AGENT_ID": {
+      "description": "Your ElevenLabs agent ID (found in Conversational AI → Your Agent → Settings)",
+      "required": true
+    },
+    "ELEVENLABS_AUTO_CONFIGURE": {
+      "description": "Import the Sinch SIP trunk and number into ElevenLabs on startup and attach the agent to the number. Set it to false only if you import them yourself",
+      "default": "true"
+    },
+    "ELEVENLABS_SIP_NUMBER": {
+      "description": "The number the agent is reached on, in E.164. Overrides the number auto-configuration imported into ElevenLabs; set it when you import the number yourself",
+      "required": false
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that delivers call.* events to this function (supplied by the platform)"
+    }
+  },
+  "secrets": {
+    "ELEVENLABS_API_KEY": {
+      "description": "Your ElevenLabs API key from elevenlabs.io (starts with sk_)",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 call events - answers the call, runs the menu, dials the agent"
+    },
+    {
+      "path": "/webhook/elevenlabs/conversation-init",
+      "method": "POST",
+      "description": "Personalize agent conversation based on caller ID"
+    },
+    {
+      "path": "/webhook/elevenlabs/post-call",
+      "method": "POST",
+      "description": "Receive post-call transcript and metadata"
+    }
+  ]
+}

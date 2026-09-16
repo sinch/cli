@@ -1,0 +1,131 @@
+# AI customer support (ElevenLabs)
+
+Connects inbound calls on a Sinch number to an ElevenLabs conversational AI agent over Voice API v2. A DTMF menu sits in front of the agent, and two webhooks let you personalise the conversation per caller and receive the transcript after the call.
+
+## How it works
+
+`FunctionController` extends `SinchVoiceController`. The Voice service posts every `call.*` event for the number to `POST /`, and the runtime dispatches them through the `Handlers` property.
+
+`call.incoming` answers the call and runs a menu. Both options are resolved inside the menu, so the platform never has to come back for a decision:
+
+```csharp
+Incoming = request =>
+{
+    var plan = new CommandBuilder()
+        .Answer()
+        .Menu("main", menu => menu
+            .Prompt("Welcome to our customer support line. Press 1 to speak with our AI assistant, or press 0 for a human agent.")
+            .Match("0", c => c.Say("All our agents are currently busy. Please try again later.").Hangup())
+            .Match("1", ConnectToAgent(AgentNumber(request)))
+            .OnFail(c => c.Say("No input received. Goodbye.").Hangup()))
+        .Build();
+
+    plan.CallName = "origin";
+
+    return Task.FromResult<Plan?>(plan);
+}
+```
+
+`call.hangup` and `call.failed` reach `Completed`, which logs the outcome and returns no commands. Anything else — including `call.menu`, since the menu already resolved the input — answers 204.
+
+`plan.CallName` is honoured on `call.incoming` and nowhere else. It names the inbound leg `origin` so the agent leg can refer to it.
+
+## Reaching the agent
+
+Pressing `1` puts the caller on a bridge and dials the agent into the same bridge:
+
+```csharp
+new CommandBuilder()
+    .BridgeCall("bridge")
+    .Dial(Dial.Sip($"sip:{number}@sip.rtc.elevenlabs.io:5060", SipTransport.Tcp), new DialOptions
+    {
+        CallName = "agent",
+        MaxDuration = 3600,
+        OnAnswer = new CommandBuilder().BridgeCall("bridge"),
+        EndOnHangup = "origin",
+        EndOnFailure = "origin"
+    });
+```
+
+ElevenLabs routes an inbound SIP call by the **number** in the user part, not by agent id: whichever agent is attached to that number in ElevenLabs answers. `ELEVENLABS_AGENT_ID` decides which agent auto-configuration attaches to the number, nothing more. The host is `sip.rtc.elevenlabs.io`; plain `sip.elevenlabs.io` is a different host and does not answer.
+
+`AgentNumber` picks that number in order: `ELEVENLABS_SIP_NUMBER`, then the number auto-configuration imported and recorded on `AgentState`, then the number the caller dialled (`call.to.phone.number`). The dialled number comes last because auto-configuration imports exactly one number into ElevenLabs — on an application holding several, the one the caller happened to dial need not be the one with an agent behind it.
+
+`EndOnHangup` and `EndOnFailure` both name `origin`: whichever way the agent leg goes away — hung up, busy, rejected, timed out or failed to set up — the caller's leg ends with it instead of sitting on a bridge with nothing on the other side.
+
+With no number from any of the three — auto-configuration off, no `ELEVENLABS_SIP_NUMBER` and an event carrying no dialled number — `ConnectToAgent` returns a spoken apology and a hangup rather than dialling an address with an empty user part.
+
+## Configuration
+
+Set the variables in `appsettings.json` and store the API key with `sinch secrets`.
+
+| Setting | Required | Default | Description |
+|---------|----------|---------|-------------|
+| `ELEVENLABS_AGENT_ID` | yes | | Agent ID from Conversational AI, Your Agent, Settings |
+| `ELEVENLABS_AUTO_CONFIGURE` | no | `true` | Imports the Sinch SIP trunk and number into ElevenLabs on startup and attaches the agent to that number. Set it to `false` only if you import them yourself |
+| `ELEVENLABS_SIP_NUMBER` | no | | The number the agent is reached on, in E.164. Overrides the number auto-configuration imported; set it when you import the number yourself |
+| `VOICE_SERVICE_ID` | no | | Voice API v2 service delivering `call.*` events; the platform supplies it on deploy |
+| `ELEVENLABS_API_KEY` (secret) | yes | | ElevenLabs API key from elevenlabs.io, starts with `sk_` |
+
+With auto-configuration left on there is nothing to set up in the ElevenLabs dashboard: the number is imported as a `sip_trunk` number, the agent is attached to it, and the number is recorded for `AgentNumber` to dial. Turn it off and you must import the number and attach the agent by hand under Phone Numbers, then name that number in `ELEVENLABS_SIP_NUMBER` — otherwise calls reach ElevenLabs with no agent behind the number.
+
+Sinch does not support SRTP on SIP trunking connections, which is why auto-configuration imports the trunk with media encryption disabled. Import it yourself and that is the one setting to get right, or the agent leg never comes up.
+
+## The menu
+
+`InputTimeout(5)`, `RepeatCount(2)` and `MaxLength(1)` give the caller five seconds to press a single digit, with two repeats before `OnFail` runs. Match keys are evaluated in the order they are written, first match wins, so a new option is one more `Match` in the chain — no second handler to keep in step.
+
+Write numeric keys in ascending order. `matches` is a JSON object, and the Node runtime's `JSON.stringify` reorders integer-like keys ascending whatever order they were added in, so ascending keys are what make a menu mean the same thing in both runtimes.
+
+## Webhooks
+
+`MyAgentWebhooksController` extends `AgentController` and exposes the two ElevenLabs webhooks. Register both in the ElevenLabs dashboard against the deployed function host. Neither route is authenticated by the runtime, so in production restrict them to ElevenLabs' egress addresses or verify the request signature before trusting the payload.
+
+`POST /webhook/elevenlabs/conversation-init` runs before the agent speaks. ElevenLabs sends the caller id, agent id and conversation id, and the response supplies the dynamic variables the agent prompt can reference as `{{variable_name}}`. The template returns `caller_id` and a `customer_name` of "valued customer"; replace that with a lookup:
+
+```csharp
+var customer = await _customers.FindByPhoneAsync(request.CallerId);
+
+return Ok(new ConversationInitResponse
+{
+    Type = "conversation_initiation_client_data",
+    DynamicVariables = new Dictionary<string, object>
+    {
+        ["customer_name"] = customer?.Name ?? "valued customer",
+        ["account_tier"] = customer?.Tier ?? "standard"
+    }
+});
+```
+
+`POST /webhook/elevenlabs/post-call` fires after the call with `webhook.Data` carrying the conversation id, `Metadata.CallDurationSecs`, `Status`, the `Transcript` turn list and `Analysis` (`CallSuccessful`, `TranscriptSummary`, `EvaluationCriteriaResults`). The template logs those; the insertion point for storing them is marked in `HandlePostCallWebhook`. To pull the same data on demand instead, call `ElevenLabs.GetConversationDetails(conversationId)`.
+
+## Running locally
+
+```bash
+dotnet run
+```
+
+The server listens on port 3000. `test.http` covers the three call events and both webhooks, or post an event directly:
+
+```bash
+curl -X POST http://localhost:3000/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event": "call.incoming",
+    "call": {
+      "callId": "test-123",
+      "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+      "to": { "type": "PHONE", "phone": { "number": "+15558881234" } },
+      "direction": "INBOUND"
+    }
+  }'
+```
+
+The response is a `commands` array holding an `answer` and a `menu`, with `"callName": "origin"` alongside it. The webhook endpoints are only reachable from ElevenLabs once the function is deployed, so update the two URLs in the dashboard to the deployed host after the first deploy.
+
+## Reference
+
+- [ElevenLabs conversational AI](https://elevenlabs.io/docs/conversational-ai)
+- [ElevenLabs webhooks](https://elevenlabs.io/docs/conversational-ai/webhooks)
+- [ElevenLabs phone numbers](https://elevenlabs.io/docs/conversational-ai/guides/conversational-ai-phone-numbers)
+- [Sinch Voice API v2](https://developers.sinch.com/docs/voice-2.0/api-reference/voice)

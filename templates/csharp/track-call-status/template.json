@@ -1,0 +1,62 @@
+{
+  "name": "track-call-status",
+  "displayName": "Track Call Status",
+  "description": "Log every Voice API v2 call lifecycle event to SQLite and serve it back through a polling API and a live dashboard.",
+  "runtime": "csharp",
+  "category": "voice",
+  "tags": [
+    "voice",
+    "voice-v2",
+    "database",
+    "dashboard",
+    "monitoring"
+  ],
+  "difficulty": "beginner",
+  "features": [
+    "voice",
+    "voice-v2",
+    "database"
+  ],
+  "requirements": {
+    "sinchServices": [
+      "voice"
+    ]
+  },
+  "variables": {
+    "GREETING_TEXT": {
+      "description": "Message played to the caller before the call is hung up",
+      "default": "Thank you for calling. This call is being tracked. Goodbye."
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that routes calls to this function"
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 call events - every call.* event is logged to SQLite"
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "description": "Dashboard listing calls, auto-refreshing every 5s"
+    },
+    {
+      "path": "/calls",
+      "method": "GET",
+      "description": "Latest 100 calls, grouped by call_id, with last event and duration"
+    },
+    {
+      "path": "/calls/{callId}",
+      "method": "GET",
+      "description": "All events for one call"
+    },
+    {
+      "path": "/events",
+      "method": "GET",
+      "description": "Raw event log, newest first (query: ?event=call.hangup&limit=50)"
+    }
+  ]
+}

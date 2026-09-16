@@ -1,0 +1,100 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap');
+
+:root {
+  --sinch-yellow: #ffbe3c;
+  --sinch-green: #059688;
+  --sinch-blue: #3aa7ea;
+  --sinch-text: #000000;
+  --sinch-secondary: #595959;
+  --sinch-border: #e0e0e0;
+  --sinch-bg: #f8f8f8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 16px;
+  letter-spacing: -0.16px;
+  color: var(--sinch-text);
+  background: var(--sinch-bg);
+}
+
+header {
+  background: var(--sinch-text);
+  color: #fff;
+  padding: 1.25rem 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.44px;
+  color: var(--sinch-yellow);
+}
+
+header span { font-size: 14px; color: #cccccc; }
+
+main { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--sinch-border);
+  border-radius: 14px;
+  box-shadow: 1px 2px 6px rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+
+.card-header {
+  background: var(--sinch-bg);
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--sinch-border);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--sinch-secondary);
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sinch-secondary);
+  border-bottom: 1px solid var(--sinch-border);
+}
+
+td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--sinch-border);
+  vertical-align: middle;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafafa; }
+
+.btn-send {
+  background: var(--sinch-yellow);
+  color: var(--sinch-text);
+  font-family: "DM Sans", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0.4rem 0.9rem;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease-in-out;
+}
+
+.btn-send:hover { background: #ffd06e; }
+.btn-send:disabled { opacity: 0.5; cursor: default; }
+
+.status { font-size: 13px; font-weight: 500; color: var(--sinch-secondary); }
+.status.sent { color: var(--sinch-green); }
+.status.error { color: #ef5858; }

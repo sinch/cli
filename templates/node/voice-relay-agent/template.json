@@ -1,0 +1,60 @@
+{
+  "name": "voice-relay-agent",
+  "displayName": "Voice Relay AI Chatbot",
+  "description": "An AI chatbot answering inbound calls over Sinch Voice Relay — Sinch runs STT/TTS, this function only exchanges text with an LLM (OpenAI, Anthropic, or Gemini)",
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai"],
+  "difficulty": "intermediate",
+  "features": ["voice", "voice-v2", "assets"],
+  "requirements": {
+    "sinchServices": ["voice"],
+    "externalServices": ["openai-or-anthropic-or-gemini"]
+  },
+  "variables": {
+    "COMPANY_NAME": {
+      "description": "Company name used in the greeting and system prompt",
+      "default": "Your Company"
+    },
+    "TTS_VOICE": {
+      "description": "Sinch text-to-speech voice used to read replies to the caller",
+      "default": "Emma"
+    },
+    "STT_LANGUAGE": {
+      "description": "BCP-47 language tag Sinch uses to transcribe the caller's speech",
+      "default": "en-US"
+    },
+    "GREETING": {
+      "description": "Spoken greeting played when the relay leg connects",
+      "default": "Hello! Thanks for calling."
+    },
+    "LLM_PROVIDER": {
+      "description": "LLM provider: openai, anthropic, or gemini",
+      "default": "openai"
+    },
+    "LLM_MODEL": {
+      "description": "Model ID for the chosen provider (defaults to gpt-4o-mini / claude-haiku-4-5 / gemini-2.0-flash)"
+    },
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that routes calls to this function"
+    }
+  },
+  "secrets": {
+    "LLM_API_KEY": {
+      "description": "API key for the configured LLM_PROVIDER",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "POST",
+      "description": "Voice API v2 call.* webhook — answers, bridges, and dials the Voice Relay leg"
+    },
+    {
+      "path": "/relay",
+      "method": "WEBSOCKET",
+      "description": "Voice Relay text protocol — connect/answer/text/prompt/interrupt/dtmf. Not part of the OpenAPI/SVAML contract; see README."
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "name": "realtime-google",
+  "displayName": "Realtime Voice: Google Gemini",
+  "description": "A voice agent using Google's Gemini Live API for native audio-in/audio-out with tool calling. No separate STT or TTS needed.",
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "google", "gemini", "realtime", "benchmark"],
+  "difficulty": "intermediate",
+  "features": ["voice"],
+  "requirements": {
+    "sinchServices": ["voice"],
+    "externalServices": ["google"]
+  },
+  "variables": {
+    "VOICE_SERVICE_ID": {
+      "description": "Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function.",
+      "required": true
+    },
+    "BUSINESS_NAME": {
+      "description": "Your business name, used in greetings and spoken responses",
+      "required": true
+    },
+    "AGENT_NAME": {
+      "description": "Name for the AI agent (e.g. Mav, Alex, Sam)",
+      "required": true
+    },
+    "TIMEZONE": {
+      "description": "Timezone for date/time calculations (IANA format, e.g. America/Los_Angeles)",
+      "default": "America/Los_Angeles"
+    },
+    "ESCALATION_PHONE": {
+      "description": "Phone number to transfer calls to when a caller requests a human (e.g. +15551234567)",
+      "required": false
+    },
+    "GEMINI_MODEL": {
+      "description": "Gemini Live model ID",
+      "default": "gemini-3.1-flash-live-preview"
+    },
+    "GEMINI_VOICE": {
+      "description": "Gemini voice (Kore, Charon, Sulafat, Achird, Puck, Aoede, etc.)",
+      "default": "Kore"
+    }
+  },
+  "secrets": {
+    "GOOGLE_API_KEY": {
+      "description": "Google AI API key from ai.google.dev",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/voiceWebhook",
+      "method": "POST",
+      "description": "Voice API v2 call lifecycle. `call.incoming` answers the caller and dials a STREAM leg to /stream, the WebSocket that carries the audio"
+    }
+  ]
+}
