@@ -19,7 +19,6 @@ import type {
   FunctionResponse,
   SinchRuntime,
   VoiceFunction,
-  WebhookRequest,
 } from '@sinch/functions-runtime';
 import { commands, createUniversalConfig, onCall } from '@sinch/functions-runtime';
 import { dialRelay } from '@sinch/functions-runtime/voice/v2';
@@ -203,42 +202,42 @@ export default {
     runtime.onWebSocket('/relay', (ws) => void handleRelay(ws));
   },
 
-  voiceWebhook(context: FunctionContext, event: WebhookRequest) {
-    return onCall({
-      // Answer the caller into a bridge, then dial this function's own Voice Relay socket into
-      // the same bridge. See voice-relay-agent's identical wiring for why onAnswer must be named
-      // whenever any dial event is, and why onHangup targets the relay leg.
-      incoming: async () => {
-        savedContext = context;
-        const config = createUniversalConfig(context);
-        const relayUrl = process.env['RELAY_URL'] || resolveRelayUrl();
-        if (!relayUrl) throw new Error('Cannot determine relay URL — set RELAY_URL env var');
+  /**
+   * Answer the caller into a bridge, then dial this function's own Voice Relay socket into
+   * the same bridge. See voice-relay-agent's identical wiring for why onAnswer must be named
+   * whenever any dial event is, and why onHangup targets the relay leg.
+   */
+  voiceWebhook: onCall({
+    incoming: async (_event, context) => {
+      savedContext = context;
+      const config = createUniversalConfig(context);
+      const relayUrl = process.env['RELAY_URL'] || resolveRelayUrl();
+      if (!relayUrl) throw new Error('Cannot determine relay URL — set RELAY_URL env var');
 
-        const relay = dialRelay(relayUrl, {
-          ttsVoice: config.getVariable('TTS_VOICE', 'Emma') ?? 'Emma',
-          sttLanguage: config.getVariable('STT_LANGUAGE', 'en-US') ?? 'en-US',
-          enableInterruptions: true,
-        });
+      const relay = dialRelay(relayUrl, {
+        ttsVoice: config.getVariable('TTS_VOICE', 'Emma') ?? 'Emma',
+        sttLanguage: config.getVariable('STT_LANGUAGE', 'en-US') ?? 'en-US',
+        enableInterruptions: true,
+      });
 
-        return {
-          callName: CALLER_LEG,
-          commands: commands()
-            .answer()
-            .bridgeCall(BRIDGE)
-            .dial(relay, {
-              callName: RELAY_LEG,
-              onAnswer: (c) => c.bridgeCall(BRIDGE),
-            })
-            .build(),
-          onHangup: commands().hangup(RELAY_LEG).build(),
-        };
-      },
+      return {
+        callName: CALLER_LEG,
+        commands: commands()
+          .answer()
+          .bridgeCall(BRIDGE)
+          .dial(relay, {
+            callName: RELAY_LEG,
+            onAnswer: (c) => c.bridgeCall(BRIDGE),
+          })
+          .build(),
+        onHangup: commands().hangup(RELAY_LEG).build(),
+      };
+    },
 
-      completed: (e) => {
-        console.info(`[voice-relay-echo] ${e.event} — callId ${String(e.call['callId'] ?? '')}`);
-      },
-    })(context, event);
-  },
+    completed: (e) => {
+      console.info(`[voice-relay-echo] ${e.event} — callId ${String(e.call['callId'] ?? '')}`);
+    },
+  }),
 
   /** GET /transcript — transcript lines grouped by call, newest call first. */
   async transcript(_context: FunctionContext, _request: FunctionRequest): Promise<FunctionResponse> {

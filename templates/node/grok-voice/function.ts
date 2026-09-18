@@ -20,7 +20,7 @@
  * See README.md ("Outbound calls") for what that rules out.
  */
 
-import type { FunctionContext, FunctionRequest, VoiceWebhookHandler } from '@sinch/functions-runtime';
+import type { FunctionContext, FunctionRequest } from '@sinch/functions-runtime';
 import { createUniversalConfig, onCall } from '@sinch/functions-runtime';
 import { commands, dialSip, type Plan, type WebhookRequest } from '@sinch/functions-runtime/voice/v2';
 
@@ -157,51 +157,50 @@ function unconfigured(): Plan {
   };
 }
 
-export const voiceWebhook: VoiceWebhookHandler = (context, event) =>
-  onCall({
-    incoming: (call) => {
-      const grok = loadConfig(context);
-      return grok.sipUri ? bridgeToGrok(grok, call) : unconfigured();
-    },
+export const voiceWebhook = onCall({
+  incoming: (call, context) => {
+    const grok = loadConfig(context);
+    return grok.sipUri ? bridgeToGrok(grok, call) : unconfigured();
+  },
 
-    /**
-     * The call ended. Log duration and what Grok's share of it cost.
-     *
-     * Naming `onHangup` on the bridged plan detaches the service webhook from that outcome, so
-     * a bridged call may end without reaching here. This still covers the unconfigured path,
-     * which returns no events block.
-     */
-    completed: (ended) => {
-      const call = ended.call as {
-        callId?: string;
-        callDurationSeconds?: number;
-        duration?: number;
-      };
-      // Neither runtime models the hangup payload. `callDurationSeconds` is what the v2 REST
-      // call resource carries, so read that first and fall back to `duration`.
-      const seconds =
-        typeof call.callDurationSeconds === 'number'
-          ? call.callDurationSeconds
-          : typeof call.duration === 'number'
-            ? call.duration
-            : undefined;
+  /**
+   * The call ended. Log duration and what Grok's share of it cost.
+   *
+   * Naming `onHangup` on the bridged plan detaches the service webhook from that outcome, so
+   * a bridged call may end without reaching here. This still covers the unconfigured path,
+   * which returns no events block.
+   */
+  completed: (ended) => {
+    const call = ended.call as {
+      callId?: string;
+      callDurationSeconds?: number;
+      duration?: number;
+    };
+    // Neither runtime models the hangup payload. `callDurationSeconds` is what the v2 REST
+    // call resource carries, so read that first and fall back to `duration`.
+    const seconds =
+      typeof call.callDurationSeconds === 'number'
+        ? call.callDurationSeconds
+        : typeof call.duration === 'number'
+          ? call.duration
+          : undefined;
 
-      if (seconds === undefined) {
-        console.warn('No call duration on the hangup payload — cost not estimated', {
-          callId: call.callId,
-          keys: Object.keys(ended.call ?? {}),
-        });
-      }
-
-      console.info('Call ended', {
+    if (seconds === undefined) {
+      console.warn('No call duration on the hangup payload — cost not estimated', {
         callId: call.callId,
-        event: ended.event,
-        durationSeconds: seconds,
-        estimatedGrokCostUsd:
-          seconds !== undefined ? ((seconds / 60) * XAI_AUDIO_USD_PER_MINUTE).toFixed(4) : undefined,
+        keys: Object.keys(ended.call ?? {}),
       });
-    },
-  })(context, event);
+    }
+
+    console.info('Call ended', {
+      callId: call.callId,
+      event: ended.event,
+      durationSeconds: seconds,
+      estimatedGrokCostUsd:
+        seconds !== undefined ? ((seconds / 60) * XAI_AUDIO_USD_PER_MINUTE).toFixed(4) : undefined,
+    });
+  },
+});
 
 // ─── HTTP endpoints ──────────────────────────────────────────────────────────
 

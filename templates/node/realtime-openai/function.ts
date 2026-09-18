@@ -8,7 +8,7 @@
  * Edit customer-prompt.md and knowledge.md to customize behavior.
  * Tool handlers below define what actions the agent can take.
  */
-import type { FunctionContext, FunctionRequest, SinchRuntime, VoiceFunction, IFunctionStorage, WebhookRequest } from '@sinch/functions-runtime';
+import type { FunctionContext, FunctionRequest, SinchRuntime, VoiceFunction, IFunctionStorage } from '@sinch/functions-runtime';
 import { createUniversalConfig, createJsonResponse, commands, onCall } from '@sinch/functions-runtime';
 import { dialStream } from '@sinch/functions-runtime/voice/v2';
 import { RealtimeAgent, RealtimeSession, tool } from '@openai/agents/realtime';
@@ -476,48 +476,48 @@ export default {
     runtime.onWebSocket('/stream', (ws) => handleStream(ws as unknown as WebSocket));
   },
 
-  voiceWebhook(context: FunctionContext, event: WebhookRequest) {
-    return onCall({
-      // Answer the caller into a bridge, then dial this function's own WebSocket into the
-      // same bridge as a STREAM leg. The two `endOn*` names are what keeps the caller from
-      // sitting on a bridge with nothing on the other side when the media leg drops or never
-      // connects; the call-level onHangup ends the media leg when the caller hangs up.
-      incoming: async (e) => {
-        savedContext = context;
-        savedStorage = context.storage;
-        await loadAssets(context);
-        const streamUrl = process.env['STREAM_URL'] ?? deriveStreamUrl();
-        if (!streamUrl) throw new Error('Cannot determine stream URL — set STREAM_URL env var');
+  /**
+   * Answer the caller into a bridge, then dial this function's own WebSocket into the same
+   * bridge as a STREAM leg. The two `endOn*` names are what keeps the caller from sitting on
+   * a bridge with nothing on the other side when the media leg drops or never connects; the
+   * call-level onHangup ends the media leg when the caller hangs up.
+   */
+  voiceWebhook: onCall({
+    incoming: async (e, context) => {
+      savedContext = context;
+      savedStorage = context.storage;
+      await loadAssets(context);
+      const streamUrl = process.env['STREAM_URL'] ?? deriveStreamUrl();
+      if (!streamUrl) throw new Error('Cannot determine stream URL — set STREAM_URL env var');
 
-        const stream = dialStream(streamUrl, {
-          sampleRate: 16000,
-          headers: { [CALLER_HEADER]: endpointNumber(e.call['from']) },
-        });
+      const stream = dialStream(streamUrl, {
+        sampleRate: 16000,
+        headers: { [CALLER_HEADER]: endpointNumber(e.call['from']) },
+      });
 
-        return {
-          callName: CALLER_LEG,
-          commands: commands()
-            .answer()
-            .bridgeCall(BRIDGE)
-            .dial(stream, {
-              callName: AGENT_LEG,
-              onAnswer: (c) => c.bridgeCall(BRIDGE),
-              endOnHangup: CALLER_LEG,
-              endOnFailure: CALLER_LEG,
-            })
-            .build(),
-          onHangup: commands().hangup(AGENT_LEG).build(),
-        };
-      },
+      return {
+        callName: CALLER_LEG,
+        commands: commands()
+          .answer()
+          .bridgeCall(BRIDGE)
+          .dial(stream, {
+            callName: AGENT_LEG,
+            onAnswer: (c) => c.bridgeCall(BRIDGE),
+            endOnHangup: CALLER_LEG,
+            endOnFailure: CALLER_LEG,
+          })
+          .build(),
+        onHangup: commands().hangup(AGENT_LEG).build(),
+      };
+    },
 
-      // The media socket closing is what finalizes the transcript — this leg's callId is not
-      // the STREAM leg's, so there is nothing here to look the record up by.
-      completed: async (e) => {
-        console.log(`[realtime-openai] ${e.event} — callId ${String(e.call['callId'] ?? '')}`);
-        await flushLogs();
-      },
-    })(context, event);
-  },
+    // The media socket closing is what finalizes the transcript — this leg's callId is not
+    // the STREAM leg's, so there is nothing here to look the record up by.
+    completed: async (e) => {
+      console.log(`[realtime-openai] ${e.event} — callId ${String(e.call['callId'] ?? '')}`);
+      await flushLogs();
+    },
+  }),
 
   async conversations(context: FunctionContext, _request: FunctionRequest) {
     try {

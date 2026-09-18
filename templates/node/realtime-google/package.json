@@ -10,7 +10,7 @@
     "dev": "nodemon --watch . --ignore dist/ --ignore .sinch/ -e ts --exec \"npm run build && sinch-runtime\""
   },
   "dependencies": {
-    "@sinch/functions-runtime": ">=0.5.17 <1.0.0",
+    "@sinch/functions-runtime": ">=0.5.20 <1.0.0",
     "@google/genai": "^1.0.0",
     "ws": "^8.18.0"
   },

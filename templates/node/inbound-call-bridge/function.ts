@@ -27,7 +27,6 @@ import { commands, type CommandBuilder } from '@sinch/functions-runtime/voice/v2
 import type {
   FunctionContext,
   FunctionRequest,
-  VoiceWebhookHandler,
   WebhookRequest
 } from '@sinch/functions-runtime';
 
@@ -99,20 +98,16 @@ function handleIncoming(context: FunctionContext, event: WebhookRequest) {
     .build();
 }
 
-/**
- * Voice API v2 webhook - every `call.*` event lands here. Built per request so `incoming`
- * closes over the context it needs to read config.
- */
-const voiceWebhook: VoiceWebhookHandler = (context, event) =>
-  onCall({
-    incoming: (e) => handleIncoming(context, e),
-    completed: (e) => {
-      console.info('Call ended', { event: e.event, callId: e.call.callId });
-    },
-    fallback: (e) => {
-      console.warn('Unhandled voice event', { event: e.event, callId: e.call?.callId });
-    }
-  })(context, event);
+/** Voice API v2 webhook - every `call.*` event lands here. */
+const voiceWebhook = onCall({
+  incoming: (event, context) => handleIncoming(context, event),
+  completed: (e) => {
+    console.info('Call ended', { event: e.event, callId: e.call.callId });
+  },
+  fallback: (e) => {
+    console.warn('Unhandled voice event', { event: e.event, callId: e.call?.callId });
+  }
+});
 
 export default {
   voiceWebhook,

@@ -29,7 +29,6 @@ import type {
   VoiceFunction,
   FunctionContext,
   FunctionRequest,
-  VoiceWebhookHandler,
   WebhookRequest,
 } from '@sinch/functions-runtime';
 import { onCall, createUniversalConfig } from '@sinch/functions-runtime';
@@ -165,21 +164,16 @@ async function routeMaskedCall(context: FunctionContext, event: WebhookRequest) 
   };
 }
 
-/**
- * Voice API v2 webhook - every `call.*` event lands here
- * The handlers are built per request so they close over the context, which is what
- * gives `call.incoming` the cache the masking session lives in.
- */
-const voiceWebhook: VoiceWebhookHandler = (context, event) =>
-  onCall({
-    incoming: (e) => routeMaskedCall(context, e),
-    completed: (e) => {
-      // No cleanup needed - TTL handles session expiration.
-      // The plan's own `events` block can detach the service webhook from the origin leg's
-      // `call.hangup`, so this may only be reached for the dialled leg.
-      console.info('Masked call ended', { event: e.event, callId: e.call.callId });
-    }
-  })(context, event);
+/** Voice API v2 webhook - every `call.*` event lands here. */
+const voiceWebhook = onCall({
+  incoming: (event, context) => routeMaskedCall(context, event),
+  completed: (e) => {
+    // No cleanup needed - TTL handles session expiration.
+    // The plan's own `events` block can detach the service webhook from the origin leg's
+    // `call.hangup`, so this may only be reached for the dialled leg.
+    console.info('Masked call ended', { event: e.event, callId: e.call.callId });
+  }
+});
 
 export default {
   voiceWebhook,

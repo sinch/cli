@@ -17,7 +17,7 @@
  * `callHeaders`) is. The message names here match the platform's shipped behavior; if a field
  * ever drifts, the symptom is a silent or one-sided call.
  */
-import type { FunctionContext, SinchRuntime, VoiceFunction, WebhookRequest } from '@sinch/functions-runtime';
+import type { FunctionContext, SinchRuntime, VoiceFunction } from '@sinch/functions-runtime';
 import { commands, createUniversalConfig, onCall } from '@sinch/functions-runtime';
 import { dialRelay } from '@sinch/functions-runtime/voice/v2';
 import type { WebSocket as WsWebSocket } from 'ws';
@@ -252,42 +252,42 @@ export default {
     runtime.onWebSocket('/relay', (ws) => void handleRelay(ws));
   },
 
-  voiceWebhook(context: FunctionContext, event: WebhookRequest) {
-    return onCall({
-      // Answer the caller into a bridge, then dial this function's own Voice Relay socket into
-      // the same bridge. The call-level `onHangup` is what keeps the relay leg from being left
-      // dangling when the caller hangs up — naming `onAnswer` on the dial detaches it from the
-      // service webhook for every other outcome, so busy/failure default to a bare hangup rather
-      // than silence (see `commands.ts` `buildDial`).
-      incoming: async () => {
-        savedContext = context;
-        const config = createUniversalConfig(context);
-        const relayUrl = process.env['RELAY_URL'] || resolveRelayUrl();
-        if (!relayUrl) throw new Error('Cannot determine relay URL — set RELAY_URL env var');
+  /**
+   * Answer the caller into a bridge, then dial this function's own Voice Relay socket into
+   * the same bridge. The call-level `onHangup` is what keeps the relay leg from being left
+   * dangling when the caller hangs up — naming `onAnswer` on the dial detaches it from the
+   * service webhook for every other outcome, so busy/failure default to a bare hangup rather
+   * than silence (see `commands.ts` `buildDial`).
+   */
+  voiceWebhook: onCall({
+    incoming: async (_event, context) => {
+      savedContext = context;
+      const config = createUniversalConfig(context);
+      const relayUrl = process.env['RELAY_URL'] || resolveRelayUrl();
+      if (!relayUrl) throw new Error('Cannot determine relay URL — set RELAY_URL env var');
 
-        const relay = dialRelay(relayUrl, {
-          ttsVoice: config.getVariable('TTS_VOICE', 'Emma') ?? 'Emma',
-          sttLanguage: config.getVariable('STT_LANGUAGE', 'en-US') ?? 'en-US',
-          enableInterruptions: true,
-        });
+      const relay = dialRelay(relayUrl, {
+        ttsVoice: config.getVariable('TTS_VOICE', 'Emma') ?? 'Emma',
+        sttLanguage: config.getVariable('STT_LANGUAGE', 'en-US') ?? 'en-US',
+        enableInterruptions: true,
+      });
 
-        return {
-          callName: CALLER_LEG,
-          commands: commands()
-            .answer()
-            .bridgeCall(BRIDGE)
-            .dial(relay, {
-              callName: RELAY_LEG,
-              onAnswer: (c) => c.bridgeCall(BRIDGE),
-            })
-            .build(),
-          onHangup: commands().hangup(RELAY_LEG).build(),
-        };
-      },
+      return {
+        callName: CALLER_LEG,
+        commands: commands()
+          .answer()
+          .bridgeCall(BRIDGE)
+          .dial(relay, {
+            callName: RELAY_LEG,
+            onAnswer: (c) => c.bridgeCall(BRIDGE),
+          })
+          .build(),
+        onHangup: commands().hangup(RELAY_LEG).build(),
+      };
+    },
 
-      completed: (e) => {
-        console.info(`[voice-relay-agent] ${e.event} — callId ${String(e.call['callId'] ?? '')}`);
-      },
-    })(context, event);
-  },
+    completed: (e) => {
+      console.info(`[voice-relay-agent] ${e.event} — callId ${String(e.call['callId'] ?? '')}`);
+    },
+  }),
 } satisfies VoiceFunction;
