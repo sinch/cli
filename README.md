@@ -46,19 +46,6 @@ sinch functions logs <id> --follow    # stream logs from the deployed function
 
 Every command has `--help`. Full reference: [Sinch Functions documentation](https://developers.sinch.com/docs/functions).
 
-## Roadmap
-
-The roadmap board is published here at launch. Until then, open a feature request and we will place it.
-
-Columns, in the order things move through them:
-
-- **Researching**: we are thinking about it. Designs are open, and this is the best time to tell us how you would want it to work.
-- **Coming soon**: scoped and scheduled, a release or two out.
-- **Working on it**: in progress.
-- **Shipped**: released. The issue links the release it landed in.
-
-There are no dates on the roadmap. Entries are intentions, not commitments, and can change.
-
 ## Issues
 
 Open an issue for CLI bugs and feature requests. Vote with a thumbs-up reaction rather than a "+1" comment.
@@ -71,7 +58,6 @@ Issues are triaged by the CLI team into our internal tracker. The public issue s
 - Sinch Functions documentation: https://developers.sinch.com/docs/functions
 - Support: https://www.sinch.com/support/
 
-Function templates have their own repository: [sinch/functions-templates](https://github.com/sinch/functions-templates).
 
 ## Security
 
