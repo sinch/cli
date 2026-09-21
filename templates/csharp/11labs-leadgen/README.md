@@ -2,7 +2,7 @@
 
 Outbound calls in which an ElevenLabs conversational AI agent speaks to whoever answers. Your code decides who to call and supplies the facts the agent should know; ElevenLabs runs the conversation and posts back a transcript when the call ends. It suits lead qualification, appointment reminders, surveys and delivery updates.
 
-The template is built on Voice API v2. `POST /call/make` places the call through `Context.Voice`: Sinch dials the customer first, and only once they answer does it dial a second leg by SIP into ElevenLabs and bridge the two together. A number nobody picks up therefore costs nothing on the ElevenLabs side. `Voice.cs` handles the `call.*` events — `call.incoming` answers a caller who rings the campaign number back and bridges them to the same agent, and `call.hangup`/`call.failed` close the call out.
+The template is built on Voice API v2. `POST /call/make` places the call through `Context.Voice`: Sinch dials the customer first, and only once they answer does it dial a second leg by SIP into ElevenLabs and bridge the two together. A number nobody picks up therefore costs nothing on the ElevenLabs side. `Voice.cs` handles the `call.*` events: `call.incoming` answers a caller who rings the campaign number back and bridges them to the same agent, and `call.hangup`/`call.failed` close the call out.
 
 With `ELEVENLABS_AUTO_CONFIGURE` left at `true` the function imports the SIP trunk and the number into ElevenLabs on startup, so there is no phone number to configure by hand.
 

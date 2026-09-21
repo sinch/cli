@@ -283,7 +283,7 @@ function handleStream(sinchWs: WebSocket): void {
 
   const config = createUniversalConfig(savedContext);
   const apiKey = config.getSecret('OPENAI_API_KEY');
-  const model = config.getVariable('OPENAI_MODEL', 'gpt-realtime-mini');
+  const model = config.getVariable('OPENAI_MODEL', 'gpt-realtime-2.1-mini');
   const voice = config.getVariable('OPENAI_VOICE', 'coral');
   const businessName = config.getVariable('BUSINESS_NAME', 'Our Business');
   const agentName = config.getVariable('AGENT_NAME', 'Assistant');
@@ -426,6 +426,14 @@ function handleStream(sinchWs: WebSocket): void {
 
     session.on('audio_interrupted', () => {
       console.log('[realtime-openai] Caller interrupted');
+      // Audio already sent to Sinch keeps playing out of its receive buffer for a second or so
+      // after the caller talks over the agent, since it is forwarded to sinchWs.send() as soon
+      // as each chunk arrives rather than queued locally. `clear` drops that buffer on Sinch's
+      // side; it is the same v2 STREAM control frame @sinch/agents sends on barge-in
+      // (packages/agents/src/voice/session.ts in sinch-functions-runtime-node).
+      if (sinchWs.readyState === WebSocket.OPEN) {
+        sinchWs.send(JSON.stringify({ command: 'clear' }));
+      }
     });
 
     session.on('error', (event) => {

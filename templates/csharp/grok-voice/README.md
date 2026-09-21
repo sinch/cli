@@ -70,7 +70,7 @@ This template is a Voice v2 function. Sinch delivers `call.*` events to `POST /`
 
 | Event | Handler | Behaviour |
 |---|---|---|
-| `call.incoming` | `BridgeToAgent` | Answers, joins `bridge`, dials Grok into it with three `X-` headers. Answers, says so and hangs up if `XAI_SIP_NUMBER` is unset. |
+| `call.incoming` | `BridgeToAgent` | Answers, joins `bridge`, dials Grok into it with three `X-` headers. Answers, says so and hangs up if no agent number can be resolved (see `ResolveAgentNumber`). |
 | `call.hangup` / `call.failed` | `LogCallEnded` | Logs duration, result, reason and an estimated Grok cost. Returns 204. Not reached when the bridged plan's `OnHangup` claims the outcome. |
 | anything else | — | 204 No Content. |
 
@@ -92,7 +92,9 @@ and stripping it is the bug. `BuildAgentSipUri()` emits
 which overrides the scheme default.
 
 The user part of that address is the **Direct SIP phone number you registered with xAI**, not an
-agent id. xAI routes the INVITE to whichever agent is attached to that number.
+agent id. xAI routes the INVITE to whichever agent is attached to that number. That number is
+almost always the Sinch number the caller dialled, so `BridgeToAgent` uses it by default;
+`XAI_SIP_NUMBER` only needs setting when the registered number differs.
 
 > This is the one place where Grok differs sharply from the `11labs-leadgen` template. ElevenLabs
 > puts the *agent id* in the SIP user part. xAI puts the *phone number* there. Do not copy the
@@ -104,8 +106,21 @@ agent id. xAI routes the INVITE to whichever agent is attached to that number.
    needs, including a transfer tool if callers should be able to reach a human. See
    [Transfers](#transfers).
 
-2. **Register your Sinch number with xAI as a Direct SIP number.** The console works, and so does
-   the API. A BYO-trunk number is registrable either way:
+2. **Configure and deploy.**
+
+   ```bash
+   sinch functions init grok-voice --name my-agent
+   cd my-agent
+   sinch functions deploy
+   ```
+
+   Pick a Voice v2 service when the CLI asks — that fills in `VOICE_SERVICE_ID` and points the
+   service webhook at the function. There are no secrets to set, because the function never calls
+   the xAI REST API. Note the Sinch number that service owns; that is the number you register with
+   xAI next.
+
+3. **Register that Sinch number with xAI as a Direct SIP number, and attach the agent to it.** The
+   console works, and so does the API. A BYO-trunk number is registrable either way:
 
    ```bash
    curl -X POST https://api.x.ai/v2/phone-numbers \
@@ -128,9 +143,12 @@ agent id. xAI routes the INVITE to whichever agent is attached to that number.
    its own, and a receiver is needed only if you want to drive the Grok session yourself over
    `wss://api.x.ai/v1/realtime?call_id=...`.
 
-   Then attach the agent from step 1 to the number.
+   Then attach the agent from step 1 to the number. `XAI_SIP_NUMBER` never needs setting here: the
+   function dials whatever number the caller dialled, which is the Sinch number you just
+   registered. Only set `XAI_SIP_NUMBER` if the number you register with xAI is ever different
+   from the Sinch number callers actually dial.
 
-3. **Choose a SIP authentication method** on that number:
+4. **Choose a SIP authentication method** on that number:
 
    - **IP allowlist.** `sip_auth.allowed_addresses`, the CIDR ranges your carrier signals from.
    - **Digest authentication.** A username and password you also configure at the carrier.
@@ -138,26 +156,15 @@ agent id. xAI routes the INVITE to whichever agent is attached to that number.
    > **TODO:** Sinch's SIP signalling CIDR ranges are not published in this repo. Ask Sinch support
    > for the egress ranges for your region before choosing the IP allowlist, or use digest auth.
 
-4. **Configure and deploy.**
-
-   ```bash
-   sinch functions init grok-voice --name my-agent
-   cd my-agent
-   sinch functions deploy
-   ```
-
-   Set `XAI_SIP_NUMBER` to the number you registered in step 2, and pick a Voice v2 service when the
-   CLI asks — that fills in `VOICE_SERVICE_ID` and points the service webhook at the function. There
-   are no secrets to set, because the function never calls the xAI REST API.
-
 5. **Call your Sinch number.** Grok should answer within a second or two.
 
 ## CRITICAL: SIP transport and media encryption
 
-- **Signalling defaults to TLS on port 5061.** That is the pair the node grok-voice template
-  verified on a live call. xAI's docs show a URI carrying `;transport=tls` without a port, and a
-  live registration reports its own `sipHost` as `8.228.120.166:5060`, but only 5061/TLS completes
-  the bridge.
+- **Signalling defaults to TLS on port 5061.** xAI's documented destination,
+  `sip:{number}@sip.voice.x.ai;transport=tls`, carries no port at all. The one place `5060`
+  appears in xAI's docs is unrelated: a Telnyx trunk's *inbound* FQDN setting, not the port Sinch
+  dials xAI on. 5061/TLS is the pair the node grok-voice template verified on a live call; a live
+  registration reporting its own `sipHost` as `8.228.120.166:5060` does not connect.
 - **Port and transport change together.** `XAI_SIP_PORT` and `XAI_SIP_TRANSPORT` must agree.
   Changing one without the other sends the INVITE to a port that does not speak that transport.
 - xAI accepts G.711 μ-law, G.711 A-law, or G.722 on the media leg.
@@ -170,7 +177,7 @@ agent id. xAI routes the INVITE to whichever agent is attached to that number.
 | Variable | Description | Default |
 |---|---|---|
 | `VOICE_SERVICE_ID` | Voice API v2 service that delivers `call.*` webhooks to this function | *(set at deploy)* |
-| `XAI_SIP_NUMBER` | Your Direct SIP phone number as registered with xAI, in E.164 format. This is the SIP user part, not an agent id; xAI routes the call to whichever agent is attached to the number. | *(required)* |
+| `XAI_SIP_NUMBER` | Agent number override, E.164. Set only when the number registered with xAI differs from the number callers dial. | *(optional, falls back to the dialled number)* |
 | `XAI_SIP_DOMAIN` | xAI SIP host that receives the INVITE | `sip.voice.x.ai` |
 | `XAI_MAX_CALL_DURATION` | Hard cap on call length in seconds; Grok bills $0.05 per minute of audio | `1800` |
 | `XAI_SIP_PORT` | xAI SIP port. 5061 with TLS is what completes the bridge on a live call; a registration reports 5060 but calls on it fail. | `5061` |
@@ -182,7 +189,8 @@ No secrets are required.
 
 ### `GET /config`
 
-Reports whether the agent SIP URI resolves from config.
+Reports where the agent number comes from. There is no call in scope here, so this can only
+report the configured override, not the SIP URI a given call will actually dial.
 
 Named `/config` rather than `/health` because the Sinch runtime maps its own health checks on
 `/health`, `/health/ready` and `/health/live`; a controller route on the same path collides with
@@ -191,14 +199,18 @@ them.
 ```json
 {
   "status": "ok",
-  "agentSipUri": "sip:+15551234567@sip.voice.x.ai:5061;transport=tls",
+  "agentNumber": null,
+  "agentNumberSource": "the number the caller dials",
+  "sipDomain": "sip.voice.x.ai",
   "transport": "TLS",
   "timestamp": "2026-08-20T10:00:00Z"
 }
 ```
 
-`GetConfig()` in `Function.cs` calls `Voice.cs`'s own `BuildAgentSipUri()` and `AgentSipTransport()`,
-so the address and transport reported here are the ones the bridge dials.
+With `XAI_SIP_NUMBER` set, `agentNumber` carries that value and `agentNumberSource` reads
+`"XAI_SIP_NUMBER"` instead. `GetConfig()` in `Function.cs` calls `Voice.cs`'s own
+`ConfiguredAgentNumber()` and `AgentSipTransport()`, so this reflects the same values
+`ResolveAgentNumber()` and `BuildAgentSipUri()` use to build the actual dial.
 
 Protected with `[Authorize]`: HTTP Basic Auth using your project API key and secret. The voice
 webhook on `POST /` is not, because Sinch signs `call.*` events with the voice service secret and the
@@ -243,8 +255,9 @@ keys the payload did carry if neither is there.
 
 **Calls connect to Sinch but never reach Grok**
 
-- Confirm `XAI_SIP_NUMBER` is the number registered with xAI, in E.164 with a leading `+`
-- Check `GET /config` returns `"status": "ok"` and the number and domain you expect
+- Confirm the Sinch number callers dial is the same one registered with xAI. If it isn't, set
+  `XAI_SIP_NUMBER` to the number registered with xAI, in E.164 with a leading `+`
+- Check `GET /config` returns `"status": "ok"` and the domain you expect
 - Confirm the number at xAI has `origin: byo_trunk` and an agent attached
 - Confirm your SIP auth matches: correct CIDR ranges, or digest credentials set at both ends
 - Confirm `XAI_SIP_PORT` and `XAI_SIP_TRANSPORT` agree with each other, 5061 with TLS, 5060 with

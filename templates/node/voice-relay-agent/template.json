@@ -1,7 +1,11 @@
 {
   "name": "voice-relay-agent",
   "displayName": "Voice Relay AI Chatbot",
-  "description": "An AI chatbot answering inbound calls over Sinch Voice Relay — Sinch runs STT/TTS, this function only exchanges text with an LLM (OpenAI, Anthropic, or Gemini)",
+  "description": "Answer calls and let the caller talk to an LLM in real time over Sinch Voice Relay.",
+  "overview": {
+    "does": "Someone calls your number and has a live spoken conversation with an LLM: Sinch converts their speech to text and the reply back to speech, while the function relays the text to your chosen AI provider.",
+    "needs": "An API key from your chosen LLM provider (OpenAI, Anthropic, or Google)."
+  },
   "runtime": "node",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai"],
@@ -13,34 +17,46 @@
   },
   "variables": {
     "COMPANY_NAME": {
+      "label": "Company name",
       "description": "Company name used in the greeting and system prompt",
       "default": "Your Company"
     },
     "TTS_VOICE": {
+      "label": "Voice",
       "description": "Sinch text-to-speech voice used to read replies to the caller",
-      "default": "Emma"
+      "default": "Emma",
+      "advanced": true
     },
     "STT_LANGUAGE": {
+      "label": "Speech language",
       "description": "BCP-47 language tag Sinch uses to transcribe the caller's speech",
-      "default": "en-US"
+      "default": "en-US",
+      "advanced": true
     },
     "GREETING": {
+      "label": "Greeting message",
       "description": "Spoken greeting played when the relay leg connects",
       "default": "Hello! Thanks for calling."
     },
     "LLM_PROVIDER": {
+      "label": "LLM provider",
       "description": "LLM provider: openai, anthropic, or gemini",
-      "default": "openai"
+      "default": "openai",
+      "advanced": true
     },
     "LLM_MODEL": {
-      "description": "Model ID for the chosen provider (defaults to gpt-4o-mini / claude-haiku-4-5 / gemini-2.0-flash)"
+      "label": "LLM model",
+      "description": "Model ID for the chosen provider (defaults to gpt-4o-mini / claude-haiku-4-5 / gemini-2.0-flash)",
+      "advanced": true
     },
     "VOICE_SERVICE_ID": {
+      "label": "Voice service",
       "description": "Voice API v2 service that routes calls to this function"
     }
   },
   "secrets": {
     "LLM_API_KEY": {
+      "label": "LLM API key",
       "description": "API key for the configured LLM_PROVIDER",
       "required": true
     }
@@ -49,12 +65,12 @@
     {
       "path": "/",
       "method": "POST",
-      "description": "Voice API v2 call.* webhook — answers, bridges, and dials the Voice Relay leg"
+      "description": "Voice API v2 call.* webhook, answers, bridges, and dials the Voice Relay leg"
     },
     {
       "path": "/relay",
       "method": "WEBSOCKET",
-      "description": "Voice Relay text protocol — connect/answer/text/prompt/interrupt/dtmf. Not part of the OpenAPI/SVAML contract; see README."
+      "description": "Voice Relay text protocol: connect/answer/text/prompt/interrupt/dtmf. Not part of the OpenAPI/SVAML contract, see README."
     }
   ]
 }

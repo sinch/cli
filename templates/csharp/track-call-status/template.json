@@ -1,7 +1,11 @@
 {
   "name": "track-call-status",
   "displayName": "Track Call Status",
-  "description": "Log every Voice API v2 call lifecycle event to SQLite and serve it back through a polling API and a live dashboard.",
+  "description": "Log every call event to SQLite and watch them arrive on a live dashboard.",
+  "overview": {
+    "does": "Someone calls your number. The function answers, plays a short greeting, and hangs up, while logging every step of the call to a dashboard you can watch live.",
+    "needs": "Nothing besides your Sinch project."
+  },
   "runtime": "csharp",
   "category": "voice",
   "tags": [
@@ -24,10 +28,12 @@
   },
   "variables": {
     "GREETING_TEXT": {
+      "label": "Goodbye message",
       "description": "Message played to the caller before the call is hung up",
       "default": "Thank you for calling. This call is being tracked. Goodbye."
     },
     "VOICE_SERVICE_ID": {
+      "label": "Voice service",
       "description": "Voice API v2 service that routes calls to this function"
     }
   },

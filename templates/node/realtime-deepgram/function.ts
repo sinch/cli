@@ -408,6 +408,15 @@ function handleStream(sinchWs: WebSocket): void {
 
         case 'UserStartedSpeaking':
           console.log('[realtime-deepgram] Caller speaking...');
+          // Audio already sent to Sinch keeps playing out of its receive buffer for a second or
+          // so after the caller talks over the agent, since each Deepgram audio frame is
+          // forwarded to sinchWs.send() as soon as it arrives rather than queued locally.
+          // `clear` drops that buffer on Sinch's side; it is the same v2 STREAM control frame
+          // @sinch/agents sends on barge-in (packages/agents/src/voice/session.ts in
+          // sinch-functions-runtime-node).
+          if (sinchWs.readyState === WebSocket.OPEN) {
+            sinchWs.send(JSON.stringify({ command: 'clear' }));
+          }
           break;
 
         case 'AgentStartedSpeaking': {

@@ -1,7 +1,11 @@
 {
   "name": "sms-autoresponder",
   "displayName": "SMS Autoresponder",
-  "description": "Automatically reply to inbound SMS messages. Includes a web dashboard to set your auto-reply message.",
+  "description": "Text your number and get back the auto-reply you set from the built-in dashboard.",
+  "overview": {
+    "does": "Someone texts your number. The function immediately sends back the auto-reply message you set from the built-in dashboard.",
+    "needs": "A Conversation API app with an SMS channel."
+  },
   "runtime": "node",
   "category": "messaging",
   "tags": ["conversation-api", "sms", "autoresponder", "dashboard"],
@@ -12,11 +16,15 @@
   },
   "variables": {
     "LANDING_PAGE_ENABLED": {
+      "label": "Show landing page",
       "description": "Show Sinch landing page at / (set to false to serve your own home endpoint)",
-      "default": "false"
+      "default": "false",
+      "advanced": true
     },
     "CONVERSATION_APP_ID": {
+      "label": "Conversation API app ID",
       "description": "Sinch Conversation API App ID (from Dashboard)",
+      "link": { "url": "https://dashboard.sinch.com", "label": "Get it in the Sinch Dashboard" },
       "required": true
     }
   },

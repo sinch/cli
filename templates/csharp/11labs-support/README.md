@@ -1,12 +1,12 @@
 # AI customer support (ElevenLabs)
 
-Connects inbound calls on a Sinch number to an ElevenLabs conversational AI agent over Voice API v2. A DTMF menu sits in front of the agent, and two webhooks let you personalise the conversation per caller and receive the transcript after the call.
+Connects inbound calls on a Sinch number to an ElevenLabs conversational AI agent over Voice API v2. With `ESCALATION_PHONE` set, a DTMF menu sits in front of the agent and offers a way to reach a person at that number instead; without it, the call goes straight to the agent. Two webhooks let you personalise the conversation per caller and receive the transcript after the call.
 
 ## How it works
 
 `FunctionController` extends `SinchVoiceController`. The Voice service posts every `call.*` event for the number to `POST /`, and the runtime dispatches them through the `Handlers` property.
 
-`call.incoming` answers the call and runs a menu. Both options are resolved inside the menu, so the platform never has to come back for a decision:
+`call.incoming` answers the call. With `ESCALATION_PHONE` set it runs a menu that resolves both options itself, so the platform never has to come back for a decision:
 
 ```csharp
 Incoming = request =>
@@ -14,9 +14,9 @@ Incoming = request =>
     var plan = new CommandBuilder()
         .Answer()
         .Menu("main", menu => menu
-            .Prompt("Welcome to our customer support line. Press 1 to speak with our AI assistant, or press 0 for a human agent.")
-            .Match("0", c => c.Say("All our agents are currently busy. Please try again later.").Hangup())
-            .Match("1", ConnectToAgent(AgentNumber(request)))
+            .Prompt("Welcome to our customer support line. Press 1 to speak with our AI assistant, or press 0 to reach a person.")
+            .Match("0", c => c.Say("Connecting you now.").BridgeCall("bridge").Dial(phone, new DialOptions { ... }))
+            .Match("1", ConnectToAgent(new CommandBuilder(), AgentNumber(request)))
             .OnFail(c => c.Say("No input received. Goodbye.").Hangup()))
         .Build();
 
@@ -26,9 +26,11 @@ Incoming = request =>
 }
 ```
 
+With no `ESCALATION_PHONE` there is no human to offer, so the call skips the menu and goes straight to `ConnectToAgent`.
+
 `call.hangup` and `call.failed` reach `Completed`, which logs the outcome and returns no commands. Anything else — including `call.menu`, since the menu already resolved the input — answers 204.
 
-`plan.CallName` is honoured on `call.incoming` and nowhere else. It names the inbound leg `origin` so the agent leg can refer to it.
+`plan.CallName` is honoured on `call.incoming` and nowhere else. It names the inbound leg `origin` so the agent or escalation leg can refer to it.
 
 ## Reaching the agent
 
@@ -55,6 +57,25 @@ ElevenLabs routes an inbound SIP call by the **number** in the user part, not by
 
 With no number from any of the three — auto-configuration off, no `ELEVENLABS_SIP_NUMBER` and an event carrying no dialled number — `ConnectToAgent` returns a spoken apology and a hangup rather than dialling an address with an empty user part.
 
+## Escalating to a person
+
+Set `ESCALATION_PHONE` and pressing `0` puts the caller on a bridge and dials that number over PSTN instead:
+
+```csharp
+new CommandBuilder()
+    .Say("Connecting you now.")
+    .BridgeCall("bridge")
+    .Dial(phone, new DialOptions
+    {
+        CallName = "escalation",
+        OnAnswer = new CommandBuilder().BridgeCall("bridge"),
+        EndOnHangup = "origin",
+        EndOnFailure = "origin"
+    });
+```
+
+`ESCALATION_PHONE` is trimmed before use; blank counts as unset. A value that doesn't look like an E.164 number (`+` followed by 6-15 digits) is treated as unset too, with one warning logged, rather than dialling something the platform would reject. With `ESCALATION_PHONE` unset, the menu never mentions `0` and there's no `0` branch to match — the call goes straight to the agent.
+
 ## Configuration
 
 Set the variables in `appsettings.json` and store the API key with `sinch secrets`.
@@ -65,6 +86,7 @@ Set the variables in `appsettings.json` and store the API key with `sinch secret
 | `ELEVENLABS_AUTO_CONFIGURE` | no | `true` | Imports the Sinch SIP trunk and number into ElevenLabs on startup and attaches the agent to that number. Set it to `false` only if you import them yourself |
 | `ELEVENLABS_SIP_NUMBER` | no | | The number the agent is reached on, in E.164. Overrides the number auto-configuration imported; set it when you import the number yourself |
 | `VOICE_SERVICE_ID` | no | | Voice API v2 service delivering `call.*` events; the platform supplies it on deploy |
+| `ESCALATION_PHONE` | no | | Phone number a caller reaches by pressing 0, in E.164. Leave empty to offer the AI assistant only |
 | `ELEVENLABS_API_KEY` (secret) | yes | | ElevenLabs API key from elevenlabs.io, starts with `sk_` |
 
 With auto-configuration left on there is nothing to set up in the ElevenLabs dashboard: the number is imported as a `sip_trunk` number, the agent is attached to it, and the number is recorded for `AgentNumber` to dial. Turn it off and you must import the number and attach the agent by hand under Phone Numbers, then name that number in `ELEVENLABS_SIP_NUMBER` — otherwise calls reach ElevenLabs with no agent behind the number.
@@ -72,6 +94,8 @@ With auto-configuration left on there is nothing to set up in the ElevenLabs das
 Sinch does not support SRTP on SIP trunking connections, which is why auto-configuration imports the trunk with media encryption disabled. Import it yourself and that is the one setting to get right, or the agent leg never comes up.
 
 ## The menu
+
+The menu only exists when `ESCALATION_PHONE` is set — otherwise there's nothing behind `0` and the call skips straight to the agent instead of offering a menu with one option.
 
 `InputTimeout(5)`, `RepeatCount(2)` and `MaxLength(1)` give the caller five seconds to press a single digit, with two repeats before `OnFail` runs. Match keys are evaluated in the order they are written, first match wins, so a new option is one more `Match` in the chain — no second handler to keep in step.
 

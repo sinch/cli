@@ -1,7 +1,11 @@
 {
   "name": "11labs-support",
   "displayName": "AI Customer Support (ElevenLabs)",
-  "description": "Connect inbound calls to ElevenLabs AI agents for customer support, routing, and information services",
+  "description": "Answer inbound calls with a menu, then hand the caller to an ElevenLabs AI agent.",
+  "overview": {
+    "does": "Someone calls your number and reaches the AI assistant. With an escalation phone set, they first hear a menu: press 1 for the AI assistant, 0 to reach a person at that number instead. ElevenLabs routes the call by the number dialed rather than by agent ID, so the function tracks which number to dial and the right agent always answers.",
+    "needs": "An ElevenLabs account with a conversational AI agent set up."
+  },
   "runtime": "csharp",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "elevenlabs", "inbound", "customer-support", "conversational-ai", "ivr"],
@@ -12,24 +16,39 @@
   },
   "variables": {
     "ELEVENLABS_AGENT_ID": {
+      "label": "ElevenLabs agent ID",
       "description": "Your ElevenLabs agent ID (found in Conversational AI → Your Agent → Settings)",
+      "link": { "url": "https://elevenlabs.io/docs/conversational-ai", "label": "Find your ElevenLabs agent ID" },
       "required": true
     },
     "ELEVENLABS_AUTO_CONFIGURE": {
+      "label": "Auto-configure ElevenLabs",
       "description": "Import the Sinch SIP trunk and number into ElevenLabs on startup and attach the agent to the number. Set it to false only if you import them yourself",
-      "default": "true"
+      "default": "true",
+      "advanced": true
     },
     "ELEVENLABS_SIP_NUMBER": {
+      "label": "SIP number override",
       "description": "The number the agent is reached on, in E.164. Overrides the number auto-configuration imported into ElevenLabs; set it when you import the number yourself",
-      "required": false
+      "link": { "url": "https://elevenlabs.io/docs/eleven-agents/phone-numbers/sip-trunking", "label": "Find your ElevenLabs SIP number" },
+      "required": false,
+      "advanced": true
     },
     "VOICE_SERVICE_ID": {
+      "label": "Voice service",
       "description": "Voice API v2 service that delivers call.* events to this function (supplied by the platform)"
+    },
+    "ESCALATION_PHONE": {
+      "label": "Escalation phone",
+      "description": "Phone number a caller reaches by pressing 0, in E.164 (e.g. +15551234567). Leave empty to offer the AI assistant only",
+      "required": false
     }
   },
   "secrets": {
     "ELEVENLABS_API_KEY": {
+      "label": "ElevenLabs API key",
       "description": "Your ElevenLabs API key from elevenlabs.io (starts with sk_)",
+      "link": { "url": "https://elevenlabs.io/docs/api-reference/authentication", "label": "Get your ElevenLabs API key" },
       "required": true
     }
   },

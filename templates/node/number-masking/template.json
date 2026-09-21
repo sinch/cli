@@ -1,7 +1,11 @@
 {
   "name": "number-masking",
   "displayName": "Number Masking",
-  "description": "Anonymous communication between two parties through a Sinch number with session management, on Voice API v2",
+  "description": "Connect two callers through your number without either seeing the other's.",
+  "overview": {
+    "does": "Two people call the same Sinch number and are connected to each other without seeing one another's real phone number, for as long as the session you create for them stays open. Either side hanging up ends the other leg too, so nobody is left listening to a dead bridge.",
+    "needs": "Nothing besides your Sinch project."
+  },
   "runtime": "node",
   "category": "voice",
   "tags": ["masking", "voice", "voice-v2", "privacy", "routing", "session-management"],
@@ -12,19 +16,25 @@
   },
   "variables": {
     "VOICE_SERVICE_ID": {
+      "label": "Voice service",
       "description": "Voice API v2 service that delivers call.* webhooks to this function"
     },
     "SINCH_NUMBER": {
+      "label": "Masking number",
       "description": "The Sinch number used for masking calls",
       "default": "+15558881234"
     },
     "DEFAULT_SESSION_DURATION_MINUTES": {
+      "label": "Default session duration (minutes)",
       "description": "Default session duration in minutes",
-      "default": "240"
+      "default": "240",
+      "advanced": true
     },
     "MAX_SESSION_DURATION_MINUTES": {
+      "label": "Max session duration (minutes)",
       "description": "Maximum allowed session duration in minutes",
-      "default": "1440"
+      "default": "1440",
+      "advanced": true
     }
   },
   "secrets": {},

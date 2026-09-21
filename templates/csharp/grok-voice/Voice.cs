@@ -50,38 +50,57 @@ namespace SinchFunctions
         }
 
         /// <summary>
-        /// Builds the Grok agent's SIP URI, or an empty string if the number is unconfigured.
+        /// XAI_SIP_NUMBER, the Direct SIP number registered with xAI - only set when that number
+        /// differs from the Sinch number callers actually dial. Empty when unset, in which case
+        /// the dialled number is used instead. See <see cref="ResolveAgentNumber"/>.
+        /// </summary>
+        internal static string ConfiguredAgentNumber(IConfiguration configuration) =>
+            configuration["XAI_SIP_NUMBER"]?.Trim() ?? string.Empty;
+
+        /// <summary>
+        /// The number that identifies which xAI agent answers. xAI routes the INVITE by the
+        /// number in the SIP user part, not by agent id, so this has to be the Direct SIP number
+        /// registered with xAI. Most deployments register their Sinch number as-is, so
+        /// XAI_SIP_NUMBER only needs setting when the two differ; otherwise the number the caller
+        /// actually dialled is the right one to use.
+        /// </summary>
+        internal static string ResolveAgentNumber(IConfiguration configuration, string dialledNumber)
+        {
+            var configured = ConfiguredAgentNumber(configuration);
+            return string.IsNullOrWhiteSpace(configured) ? dialledNumber : configured;
+        }
+
+        /// <summary>
+        /// Builds the Grok agent's SIP URI for the given agent number, or an empty string if
+        /// no agent number is available.
         ///
         /// The "sip:" scheme is required. v2's sip.endpoint carries pattern "^sips?:" and the
         /// platform derives the transport default from the scheme. This is the opposite of v1,
         /// where a scheme on connectSip failed every call with CONGESTION - do not port that
         /// rule across.
         ///
-        /// The user part is the Direct SIP number registered in the xAI console - NOT an
-        /// agent id. xAI routes the INVITE to whichever agent is attached to that number.
-        /// (ElevenLabs differs here: there the agent id is the SIP user.)
-        ///
         /// Static so /config in Function.cs reports the address this actually dials rather
         /// than building a second one that drifts from it.
         /// </summary>
-        internal static string BuildAgentSipUri(IConfiguration configuration)
+        internal static string BuildAgentSipUri(IConfiguration configuration, string agentNumber)
         {
-            var number = configuration["XAI_SIP_NUMBER"];
-            if (string.IsNullOrWhiteSpace(number)) return string.Empty;
+            if (string.IsNullOrWhiteSpace(agentNumber)) return string.Empty;
 
             var domain = configuration["XAI_SIP_DOMAIN"];
             if (string.IsNullOrWhiteSpace(domain)) domain = "sip.voice.x.ai";
 
             // 5061 with TLS, and the transport repeated as a URI parameter, is exactly the address the
-            // node grok-voice template verified on a live call.
-            // xAI's docs show ";transport=tls" without a port and a live registration reports its
-            // own sipHost as "8.228.120.166:5060", but only 5061/TLS completes the bridge.
+            // node grok-voice template verified on a live call. xAI's own destination format,
+            // "sip:{number}@sip.voice.x.ai;transport=tls", carries no port at all, and the one
+            // place port 5060 appears in xAI's docs is unrelated (a Telnyx trunk's *inbound* FQDN
+            // setting, not the port Sinch dials xAI on). A live registration reporting sipHost
+            // "8.228.120.166:5060" does not complete a call either; only 5061/TLS does.
             var port = configuration["XAI_SIP_PORT"];
             if (string.IsNullOrWhiteSpace(port)) port = "5061";
 
             var transport = AgentSipTransport(configuration).ToString().ToLowerInvariant();
 
-            return $"sip:{number}@{domain}:{port};transport={transport}";
+            return $"sip:{agentNumber}@{domain}:{port};transport={transport}";
         }
 
         /// <summary>The SIP transport the dial should use - UDP, TCP or TLS. Must match XAI_SIP_PORT.</summary>
@@ -117,14 +136,24 @@ namespace SinchFunctions
         /// </summary>
         private Task<Plan?> BridgeToAgent(WebhookRequest request)
         {
-            var sipUri = BuildAgentSipUri(Configuration);
             var callId = request.Call?.CallId ?? string.Empty;
             var caller = EndpointNumber(request.Call?.From);
             var dialled = EndpointNumber(request.Call?.To);
+            var agentNumber = ResolveAgentNumber(Configuration, SipUser(dialled));
+
+            if (agentNumber.Length > 0 && !IsValidAgentNumber(agentNumber))
+            {
+                Logger.LogError("Agent number has unexpected characters, refusing to bridge: {AgentNumber}", agentNumber);
+                agentNumber = string.Empty;
+            }
+
+            var sipUri = BuildAgentSipUri(Configuration, agentNumber);
 
             if (sipUri.Length == 0)
             {
-                Logger.LogError("XAI_SIP_NUMBER is not set - cannot reach the Grok agent");
+                // XAI_SIP_NUMBER is unset and the event carried no dialled number to fall back
+                // to - an edge case, since call.incoming should always have one.
+                Logger.LogError("No agent number available - set XAI_SIP_NUMBER or check the call.incoming payload");
 
                 return Task.FromResult<Plan?>(new CommandBuilder()
                     .Answer()
@@ -134,8 +163,8 @@ namespace SinchFunctions
             }
 
             Logger.LogInformation(
-                "Bridging call to Grok: CallId={CallId}, From={Cli}, To={To}, SipUri={SipUri}",
-                callId, caller, dialled, sipUri);
+                "Bridging call to Grok: CallId={CallId}, From={Cli}, To={To}, AgentNumber={AgentNumber}, SipUri={SipUri}",
+                callId, caller, dialled, agentNumber, sipUri);
 
             var maxDuration = int.TryParse(Configuration["XAI_MAX_CALL_DURATION"], out var parsed)
                 ? parsed
@@ -215,7 +244,9 @@ namespace SinchFunctions
         /// <summary>
         /// Pull a dialable number out of a v2 endpoint. `call.from` and `call.to` are endpoint
         /// objects, not bare strings, and only the phone and SIP members carry an address to put
-        /// into a SIP header.
+        /// into a SIP header. A SIP endpoint's `Sip.Endpoint` is a full URI, returned as-is here
+        /// for use in headers and logs; see <see cref="SipUser"/> for pulling just the routable
+        /// part out of it.
         /// </summary>
         private static string EndpointNumber(Voice.V2.Endpoint? endpoint) => endpoint switch
         {
@@ -223,6 +254,30 @@ namespace SinchFunctions
             SipEndpoint sip => sip.Sip.Endpoint,
             _ => string.Empty
         };
+
+        /// <summary>
+        /// Pulls the user part out of a SIP URI ("sip:1234@host" -&gt; "1234"). A bare number, or
+        /// anything that isn't a sip:/sips: URI, is returned unchanged.
+        ///
+        /// Needed because the dialled number can itself already be SIP-originated (a SIP trunk
+        /// delivering "to" as a URI rather than a phone number); building a new SIP URI straight
+        /// from that value would double the scheme and host.
+        /// </summary>
+        private static string SipUser(string uri)
+        {
+            var match = Regex.Match(uri?.Trim() ?? string.Empty, @"^sips?:([^@;]+)", RegexOptions.IgnoreCase);
+            return match.Success ? match.Groups[1].Value : uri ?? string.Empty;
+        }
+
+        /// <summary>
+        /// A SIP user part or E.164 number safe to splice into the agent's SIP URI. The dialled
+        /// number on an inbound call can come from a SIP trunk peer outside Sinch's control, so
+        /// this is validated before use rather than trusted the way a config-supplied override
+        /// is - the same reasoning as <see cref="CallerId"/>, applied to the destination instead
+        /// of the origin.
+        /// </summary>
+        private static bool IsValidAgentNumber(string value) =>
+            Regex.IsMatch(value, @"^[0-9A-Za-z.+_-]{1,64}$");
 
         /// <summary>
         /// The dial's `from`, or null when the origin is not an E.164 phone number.

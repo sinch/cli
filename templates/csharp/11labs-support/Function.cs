@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using SinchFunctions.AI.ElevenLabs;
 using SinchFunctions.Controllers;
@@ -43,6 +44,9 @@ namespace SinchFunctions
         /// <summary>Name of the leg dialled to the agent.</summary>
         private const string AgentLeg = "agent";
 
+        /// <summary>Name of the leg dialled to ESCALATION_PHONE.</summary>
+        private const string EscalationLeg = "escalation";
+
         private readonly AgentState _agentState;
 
         /// <summary>
@@ -60,7 +64,9 @@ namespace SinchFunctions
 
         /// <summary>
         /// Voice API v2 delivers every <c>call.*</c> event here. The menu resolves both options
-        /// itself, so nothing reaches Manage on the happy path.
+        /// itself, so nothing reaches Manage on the happy path. With no ESCALATION_PHONE
+        /// configured there is no human to offer, so the call skips the menu entirely and goes
+        /// straight to the AI agent.
         /// </summary>
         protected override CallHandlers Handlers => new()
         {
@@ -68,23 +74,40 @@ namespace SinchFunctions
             {
                 Logger.LogInformation("Incoming call {Call}", request.Call);
 
-                var plan = new CommandBuilder()
-                    .Answer()
-                    .Menu("main", menu => menu
-                        .Prompt("Welcome to our customer support line. Press 1 to speak with our AI assistant, or press 0 for a human agent.")
-                        .RepeatPrompt("Press 1 for AI assistant, or 0 for human agent.")
-                        .InputTimeout(5)
-                        .RepeatCount(2)
-                        .MaxLength(1)
-                        .Match("0", c => c
-                            .Say("All our agents are currently busy. Please try again later.")
-                            .Hangup())
-                        .Match("1", ConnectToAgent(AgentNumber(request)))
-                        .OnFail(c => c.Say("No input received. Goodbye.").Hangup()))
-                    .Build();
+                var escalationPhone = EscalationPhone();
+                Plan plan;
 
-                // Naming the inbound leg is what lets the agent leg end it when the agent hangs up.
-                // Honoured on call.incoming only.
+                if (escalationPhone is string phone)
+                {
+                    plan = new CommandBuilder()
+                        .Answer()
+                        .Menu("main", menu => menu
+                            .Prompt("Welcome to our customer support line. Press 1 to speak with our AI assistant, or press 0 to reach a person.")
+                            .RepeatPrompt("Press 1 for AI assistant, or 0 to reach a person.")
+                            .InputTimeout(5)
+                            .RepeatCount(2)
+                            .MaxLength(1)
+                            .Match("0", c => c
+                                .Say("Connecting you now.")
+                                .BridgeCall(BridgeName)
+                                .Dial(phone, new DialOptions
+                                {
+                                    CallName = EscalationLeg,
+                                    OnAnswer = new CommandBuilder().BridgeCall(BridgeName),
+                                    EndOnHangup = InboundLeg,
+                                    EndOnFailure = InboundLeg
+                                }))
+                            .Match("1", ConnectToAgent(new CommandBuilder(), AgentNumber(request)))
+                            .OnFail(c => c.Say("No input received. Goodbye.").Hangup()))
+                        .Build();
+                }
+                else
+                {
+                    plan = ConnectToAgent(new CommandBuilder().Answer(), AgentNumber(request)).Build();
+                }
+
+                // Naming the inbound leg is what lets the agent or escalation leg end it when
+                // that leg hangs up. Honoured on call.incoming only.
                 plan.CallName = InboundLeg;
 
                 return Task.FromResult<Plan?>(plan);
@@ -131,7 +154,32 @@ namespace SinchFunctions
         }
 
         /// <summary>
-        /// Puts the caller on the bridge and dials the ElevenLabs agent into it.
+        /// ESCALATION_PHONE, trimmed, or null when it's unset, blank, or not a plausible E.164
+        /// number. A malformed value falls back to the AI-only flow rather than dialling a
+        /// destination the platform would reject, with one warning logged so a typo doesn't fail
+        /// silently.
+        /// </summary>
+        private string? EscalationPhone()
+        {
+            var configured = Configuration["ESCALATION_PHONE"]?.Trim();
+
+            if (string.IsNullOrEmpty(configured))
+            {
+                return null;
+            }
+
+            if (!Regex.IsMatch(configured, @"^\+\d{6,15}$"))
+            {
+                Logger.LogWarning("ESCALATION_PHONE '{Value}' is not a valid E.164 number - ignoring it", configured);
+                return null;
+            }
+
+            return configured;
+        }
+
+        /// <summary>
+        /// Adds the commands that put the caller on the bridge and dial the ElevenLabs agent
+        /// into it, onto whatever the caller has already built.
         /// </summary>
         /// <remarks>
         /// ElevenLabs routes an inbound SIP call by the number in the user part, not by agent id:
@@ -139,19 +187,19 @@ namespace SinchFunctions
         /// together: whichever way the agent leg goes away, the caller is not left on a bridge
         /// with nothing on the other side.
         /// </remarks>
-        private CommandBuilder ConnectToAgent(string number)
+        private CommandBuilder ConnectToAgent(CommandBuilder builder, string number)
         {
             if (string.IsNullOrEmpty(number))
             {
                 Logger.LogError(
                     "No ElevenLabs number available - leave ELEVENLABS_AUTO_CONFIGURE on, or set ELEVENLABS_SIP_NUMBER");
 
-                return new CommandBuilder()
+                return builder
                     .Say("Sorry, our AI assistant is unavailable right now. Please try again later.")
                     .Hangup();
             }
 
-            return new CommandBuilder()
+            return builder
                 .BridgeCall(BridgeName)
                 .Dial(Dial.Sip($"sip:{number}@{AgentSipHost}:5060", AgentSipTransport), new DialOptions
                 {

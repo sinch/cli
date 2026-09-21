@@ -1,6 +1,6 @@
-# Platform Features Showcase
+# Platform Features Demo
 
-A practical note-taking API that demonstrates all three persistence layers available in Sinch Functions.
+A note-taking API that uses all three persistence layers Sinch Functions gives you: cache, storage, and a SQLite database.
 
 ## When to use each layer
 

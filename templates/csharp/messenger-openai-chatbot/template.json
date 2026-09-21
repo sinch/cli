@@ -1,7 +1,11 @@
 {
   "name": "messenger-openai-chatbot",
   "displayName": "Messenger AI Chatbot (OpenAI)",
-  "description": "AI-powered chatbot for Facebook Messenger using Sinch Conversation API and OpenAI Responses API with conversation memory",
+  "description": "Reply to Messenger, WhatsApp, or SMS messages with an OpenAI assistant that remembers the conversation.",
+  "overview": {
+    "does": "A customer messages you on Messenger, WhatsApp, SMS or another connected channel. The function replies using an OpenAI-powered assistant, and OpenAI keeps up to 30 days of that conversation on its own side, so the function only ever caches the last response ID rather than storing a transcript.",
+    "needs": "An OpenAI account with API access, and a Conversation API app with at least one channel connected."
+  },
   "runtime": "csharp",
   "category": "messaging",
   "tags": ["conversation-api", "messenger", "openai", "chatbot", "ai", "whatsapp", "sms"],
@@ -13,29 +17,39 @@
   },
   "variables": {
     "CONVERSATION_APP_ID": {
+      "label": "Conversation API app ID",
       "description": "Sinch Conversation API App ID (from Dashboard)",
+      "link": { "url": "https://dashboard.sinch.com", "label": "Get it in the Sinch Dashboard" },
       "required": true
     },
     "OPENAI_MODEL": {
+      "label": "OpenAI model",
       "description": "OpenAI model to use for responses",
-      "default": "gpt-4o-mini"
+      "default": "gpt-4o-mini",
+      "advanced": true
     },
     "SYSTEM_PROMPT": {
+      "label": "System prompt",
       "description": "System prompt for AI personality",
       "default": "You are a helpful customer service assistant. Be concise and friendly."
     },
     "VERBOSE": {
+      "label": "Verbose logging",
       "description": "Enable verbose logging",
-      "default": "false"
+      "default": "false",
+      "advanced": true
     },
     "FROM_NUMBER": {
+      "label": "SMS sender number",
       "description": "Your SMS sender number in E.164 format (required for SMS channel only)",
       "required": false
     }
   },
   "secrets": {
     "OPENAI_API_KEY": {
+      "label": "OpenAI API key",
       "description": "Your OpenAI API key",
+      "link": { "url": "https://platform.openai.com", "label": "Get your OpenAI API key" },
       "required": true
     }
   },

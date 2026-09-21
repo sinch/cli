@@ -1,6 +1,6 @@
 # Inbound Call Bridge
 
-Answer an inbound call, greet the caller, and bridge them to an agent — with a second number
+Answer an inbound call, greet the caller, and bridge them to an agent, with a second number
 to try when the agent never picks up. Ports two developers.sinch.com Voice API v2 tutorials,
 [Handle Inbound PSTN Calls](https://developers.sinch.com/docs/voice-2.0/tutorials/inbound-pstn)
 and [Call Forwarding](https://developers.sinch.com/docs/voice-2.0/tutorials/call-forwarding),

@@ -16,35 +16,35 @@ with the CLI command in the table.
 
 | Template | What it does | Create it |
 |---|---|---|
-| [Grok Voice Agent (xAI)](node/grok-voice/) | Answer inbound calls with an xAI Grok speech-to-speech voice agent, bridged over SIP | `sinch functions init node/grok-voice` |
-| [Inbound Call Bridge](node/inbound-call-bridge/) | Answer an inbound PSTN call, bridge it to an agent, and fall back to a second number when the agent never answers, on Sinch Voice API v2 | `sinch functions init node/inbound-call-bridge` |
-| [Number Masking](node/number-masking/) | Anonymous communication between two parties through a Sinch number with session management, on Voice API v2 | `sinch functions init node/number-masking` |
-| [Platform Features Showcase](node/platform-features/) | Demonstrates cache, persistent storage, and SQLite database in a practical note-taking API. | `sinch functions init node/platform-features` |
-| [RCS AI Chatbot (OpenAI)](node/rcs-openai-chatbot/) | Send RCS appointment reminders and reply to inbound messages with an AI chatbot. Includes a dashboard (public/index.html), private data (assets/contacts.csv), and OpenAI conversation memory. | `sinch functions init node/rcs-openai-chatbot` |
-| [Realtime Voice: Deepgram Agent](node/realtime-deepgram/) | A voice agent using Deepgram's Voice Agent API. Single WebSocket orchestrates Nova STT, an LLM of your choice, and Aura TTS. | `sinch functions init node/realtime-deepgram` |
-| [Realtime Voice: Google Gemini](node/realtime-google/) | A voice agent using Google's Gemini Live API for native audio-in/audio-out with tool calling. No separate STT or TTS needed. | `sinch functions init node/realtime-google` |
-| [Realtime Voice: OpenAI](node/realtime-openai/) | A voice agent using OpenAI's Realtime API for native audio-in/audio-out with tool calling. No separate STT or TTS needed. | `sinch functions init node/realtime-openai` |
-| [Simple Voice IVR](node/simple-voice-ivr/) | A basic Yes/No interactive voice response system on Sinch Voice API v2 | `sinch functions init node/simple-voice-ivr` |
-| [SMS Autoresponder](node/sms-autoresponder/) | Automatically reply to inbound SMS messages. Includes a web dashboard to set your auto-reply message. | `sinch functions init node/sms-autoresponder` |
-| [Track Call Status](node/track-call-status/) | Log every Voice API v2 call lifecycle event to SQLite and serve it back through a polling API and a live dashboard. | `sinch functions init node/track-call-status` |
-| [Voice Relay AI Chatbot](node/voice-relay-agent/) | An AI chatbot answering inbound calls over Sinch Voice Relay — Sinch runs STT/TTS, this function only exchanges text with an LLM (OpenAI, Anthropic, or Gemini) | `sinch functions init node/voice-relay-agent` |
-| [Voice Relay Echo](node/voice-relay-echo/) | The no-key way to hear Sinch Voice Relay work — answers a call and echoes back everything you say, with a live transcript dashboard. No LLM, no external keys. | `sinch functions init node/voice-relay-echo` |
+| [Grok Voice Agent (xAI)](node/grok-voice/) | Bridge inbound calls over SIP to an xAI Grok agent that talks back in real time. | `sinch functions init node/grok-voice` |
+| [Inbound Call Bridge](node/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init node/inbound-call-bridge` |
+| [Number Masking](node/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init node/number-masking` |
+| [Platform Features Demo](node/platform-features/) | Store a note in cache, storage, and SQLite at once, so you can see all three land. | `sinch functions init node/platform-features` |
+| [RCS AI Chatbot (OpenAI)](node/rcs-openai-chatbot/) | Send RCS appointment reminders and reply to messages with an OpenAI assistant. | `sinch functions init node/rcs-openai-chatbot` |
+| [Realtime Voice: Deepgram Agent](node/realtime-deepgram/) | Talk to a Deepgram voice agent over one WebSocket, no separate STT or TTS to wire up. | `sinch functions init node/realtime-deepgram` |
+| [Realtime Voice: Google Gemini](node/realtime-google/) | Talk to a Gemini Live voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-google` |
+| [Realtime Voice: OpenAI](node/realtime-openai/) | Talk to an OpenAI Realtime voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-openai` |
+| [Simple Voice IVR](node/simple-voice-ivr/) | Play a press-1-or-2 menu and say something different for each answer. | `sinch functions init node/simple-voice-ivr` |
+| [SMS Autoresponder](node/sms-autoresponder/) | Text your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init node/sms-autoresponder` |
+| [Track Call Status](node/track-call-status/) | Log every call event to SQLite and watch them arrive on a live dashboard. | `sinch functions init node/track-call-status` |
+| [Voice Relay AI Chatbot](node/voice-relay-agent/) | Answer calls and let the caller talk to an LLM in real time over Sinch Voice Relay. | `sinch functions init node/voice-relay-agent` |
+| [Voice Relay Echo](node/voice-relay-echo/) | Call in, say something, and hear it echoed back with a live transcript dashboard. | `sinch functions init node/voice-relay-echo` |
 
 ### C# (.NET)
 
 | Template | What it does | Create it |
 |---|---|---|
-| [AI Lead Generation (ElevenLabs)](csharp/11labs-leadgen/) | Make outbound calls using ElevenLabs AI agents for lead generation, appointment reminders, and surveys | `sinch functions init csharp/11labs-leadgen` |
-| [AI Customer Support (ElevenLabs)](csharp/11labs-support/) | Connect inbound calls to ElevenLabs AI agents for customer support, routing, and information services | `sinch functions init csharp/11labs-support` |
-| [Grok Voice Agent (xAI)](csharp/grok-voice/) | Answer inbound calls with an xAI Grok speech-to-speech voice agent, bridged over SIP | `sinch functions init csharp/grok-voice` |
-| [Inbound Call Bridge](csharp/inbound-call-bridge/) | Answer an inbound PSTN call, bridge it to an agent, and fall back to a second number when the agent never answers, on Sinch Voice API v2 | `sinch functions init csharp/inbound-call-bridge` |
-| [Messenger AI Chatbot (OpenAI)](csharp/messenger-openai-chatbot/) | AI-powered chatbot for Facebook Messenger using Sinch Conversation API and OpenAI Responses API with conversation memory | `sinch functions init csharp/messenger-openai-chatbot` |
-| [Number Masking](csharp/number-masking/) | Anonymous communication between two parties through a Sinch number with session management and call routing | `sinch functions init csharp/number-masking` |
-| [Simple Voice IVR](csharp/simple-voice-ivr/) | A basic Yes/No interactive voice response system using Sinch Voice API with DTMF input handling | `sinch functions init csharp/simple-voice-ivr` |
-| [SMS Autoresponder](csharp/sms-autoresponder/) | Automatically reply to inbound SMS messages. Includes a web dashboard to set your auto-reply message. | `sinch functions init csharp/sms-autoresponder` |
-| [Track Call Status](csharp/track-call-status/) | Log every Voice API v2 call lifecycle event to SQLite and serve it back through a polling API and a live dashboard. | `sinch functions init csharp/track-call-status` |
-| [Voice Relay AI Chatbot](csharp/voice-relay-agent/) | An AI chatbot answering inbound calls over Sinch Voice Relay — Sinch runs STT/TTS, this function only exchanges text with an LLM (OpenAI, Anthropic, or Gemini) | `sinch functions init csharp/voice-relay-agent` |
-| [Voice Relay Echo](csharp/voice-relay-echo/) | The no-key way to hear Sinch Voice Relay work — answers a call and echoes back everything you say, with a live transcript dashboard. No LLM, no external keys. | `sinch functions init csharp/voice-relay-echo` |
+| [AI Lead Generation (ElevenLabs)](csharp/11labs-leadgen/) | Place an outbound call and hand it to an ElevenLabs AI agent for the whole conversation. | `sinch functions init csharp/11labs-leadgen` |
+| [AI Customer Support (ElevenLabs)](csharp/11labs-support/) | Answer inbound calls with a menu, then hand the caller to an ElevenLabs AI agent. | `sinch functions init csharp/11labs-support` |
+| [Grok Voice Agent (xAI)](csharp/grok-voice/) | Bridge inbound calls over SIP to an xAI Grok agent that talks back in real time. | `sinch functions init csharp/grok-voice` |
+| [Inbound Call Bridge](csharp/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init csharp/inbound-call-bridge` |
+| [Messenger AI Chatbot (OpenAI)](csharp/messenger-openai-chatbot/) | Reply to Messenger, WhatsApp, or SMS messages with an OpenAI assistant that remembers the conversation. | `sinch functions init csharp/messenger-openai-chatbot` |
+| [Number Masking](csharp/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init csharp/number-masking` |
+| [Simple Voice IVR](csharp/simple-voice-ivr/) | Play a press-1-or-2 menu and say something different for each answer. | `sinch functions init csharp/simple-voice-ivr` |
+| [SMS Autoresponder](csharp/sms-autoresponder/) | Text your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init csharp/sms-autoresponder` |
+| [Track Call Status](csharp/track-call-status/) | Log every call event to SQLite and watch them arrive on a live dashboard. | `sinch functions init csharp/track-call-status` |
+| [Voice Relay AI Chatbot](csharp/voice-relay-agent/) | Answer calls and let the caller talk to an LLM in real time over Sinch Voice Relay. | `sinch functions init csharp/voice-relay-agent` |
+| [Voice Relay Echo](csharp/voice-relay-echo/) | Call in, say something, and hear it echoed back with a live transcript dashboard. | `sinch functions init csharp/voice-relay-echo` |
 
 <!-- templates:end -->
 

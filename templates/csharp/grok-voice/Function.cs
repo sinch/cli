@@ -28,8 +28,11 @@ namespace SinchFunctions
         }
 
         /// <summary>
-        /// Report the resolved Grok agent SIP URI, so you can see what the bridge will dial.
-        /// GET /config
+        /// Report where the agent number comes from. GET /config
+        ///
+        /// There is no call in scope here, so this can only report the configured override, not
+        /// the SIP URI a given call will actually dial - that depends on the dialled number when
+        /// XAI_SIP_NUMBER is unset. See VoiceController.ResolveAgentNumber.
         ///
         /// Named /config, not /health: the runtime maps its own health checks on /health,
         /// /health/ready and /health/live, and a controller route on the same path collides
@@ -42,16 +45,18 @@ namespace SinchFunctions
         [HttpGet("config")]
         public IActionResult GetConfig()
         {
-            var sipUri = VoiceController.BuildAgentSipUri(Configuration);
-            var configured = sipUri.Length > 0;
+            var configuredNumber = VoiceController.ConfiguredAgentNumber(Configuration);
+            var hasOverride = configuredNumber.Length > 0;
+            var domain = Configuration["XAI_SIP_DOMAIN"];
+            if (string.IsNullOrWhiteSpace(domain)) domain = "sip.voice.x.ai";
 
             return Ok(new
             {
-                status = configured ? "ok" : "unconfigured",
-                agentSipUri = configured ? sipUri : null,
-                transport = configured
-                    ? VoiceController.AgentSipTransport(Configuration).ToString().ToUpperInvariant()
-                    : null,
+                status = "ok",
+                agentNumber = hasOverride ? configuredNumber : null,
+                agentNumberSource = hasOverride ? "XAI_SIP_NUMBER" : "the number the caller dials",
+                sipDomain = domain,
+                transport = VoiceController.AgentSipTransport(Configuration).ToString().ToUpperInvariant(),
                 timestamp = DateTime.UtcNow,
             });
         }

@@ -42,7 +42,7 @@ caller's) has nothing to look one up by. The caller's number reaches the socket 
 | `VOICE_SERVICE_ID` | Voice v2 service posting `call.*` events here | (required) |
 | `BUSINESS_NAME` | Business name in greetings | (required) |
 | `AGENT_NAME` | AI agent name | (required) |
-| `OPENAI_MODEL` | Realtime model | `gpt-realtime-mini` |
+| `OPENAI_MODEL` | Realtime model | `gpt-realtime-2.1-mini` |
 | `OPENAI_VOICE` | Voice selection | `coral` |
 | `TIMEZONE` | IANA timezone | `America/Los_Angeles` |
 | `ESCALATION_PHONE` | Human transfer number | (optional) |

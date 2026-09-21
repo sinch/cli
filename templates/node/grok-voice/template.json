@@ -1,7 +1,12 @@
 {
   "name": "grok-voice",
   "displayName": "Grok Voice Agent (xAI)",
-  "description": "Answer inbound calls with an xAI Grok speech-to-speech voice agent, bridged over SIP",
+  "description": "Bridge inbound calls over SIP to an xAI Grok agent that talks back in real time.",
+  "overview": {
+    "does": "Someone calls your number and talks directly with your xAI Grok agent over a live SIP bridge. Calls are capped at 30 minutes by default.",
+    "needs": "An xAI account with a Grok voice agent.",
+    "afterDeploy": "Register your Sinch number with xAI as a Direct SIP number and attach your agent to it. Until you do, calls reach xAI with no agent behind the number."
+  },
   "runtime": "node",
   "category": "voice",
   "tags": [
@@ -27,35 +32,50 @@
   },
   "variables": {
     "VOICE_SERVICE_ID": {
+      "label": "Voice service",
       "description": "Voice API v2 service that posts call events to this function. Without it the platform has nowhere to send call.incoming and the number never reaches the agent.",
       "required": true
     },
     "XAI_SIP_NUMBER": {
-      "description": "Your Direct SIP phone number as registered with xAI, in E.164 format. This is the SIP user part, not an agent id; xAI routes the call to whichever agent is attached to the number.",
-      "required": true
+      "label": "Agent number override",
+      "description": "Set only when the number registered with xAI differs from the number callers dial. Left unset, the function uses the dialled number, which is the Sinch number you register with xAI as a Direct SIP number.",
+      "link": {
+        "url": "https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech/sip",
+        "label": "xAI SIP setup guide"
+      },
+      "required": false,
+      "advanced": true
     },
     "XAI_SIP_DOMAIN": {
+      "label": "SIP host",
       "description": "xAI SIP host that receives the INVITE",
-      "default": "sip.voice.x.ai"
+      "default": "sip.voice.x.ai",
+      "advanced": true
     },
     "XAI_MAX_CALL_DURATION": {
+      "label": "Max call length (seconds)",
       "description": "Hard cap on call length in seconds. Grok bills $0.05 per minute of audio",
-      "default": "1800"
+      "default": "1800",
+      "advanced": true
     },
     "XAI_SIP_PORT": {
+      "label": "SIP port",
       "description": "xAI SIP port. 5061 with TLS is what completes the bridge on a live call; a registration reports 5060 but calls on it fail.",
-      "default": "5061"
+      "default": "5061",
+      "advanced": true
     },
     "XAI_SIP_TRANSPORT": {
+      "label": "Transport",
       "description": "SIP transport for the INVITE: UDP, TCP or TLS. Must match XAI_SIP_PORT.",
-      "default": "TLS"
+      "default": "TLS",
+      "advanced": true
     }
   },
   "endpoints": [
     {
       "path": "/config",
       "method": "GET",
-      "description": "Reports the resolved Grok agent SIP URI (the runtime owns /health)"
+      "description": "Reports whether XAI_SIP_NUMBER is set or the dialled number is used instead (the runtime owns /health)"
     }
   ]
 }

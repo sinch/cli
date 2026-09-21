@@ -1,7 +1,7 @@
 # Voice Relay Echo
 
 The no-key way to hear Sinch **Voice Relay** work. Call your voice service, say anything, and
-hear it echoed straight back — no LLM, no external API keys, nothing to sign up for beyond a
+hear it echoed straight back. No LLM, no external API keys, nothing to sign up for beyond a
 Sinch voice service. A live dashboard shows the transcript as it happens.
 
 ## How it works

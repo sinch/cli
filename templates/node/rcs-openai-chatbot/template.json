@@ -1,7 +1,11 @@
 {
   "name": "rcs-openai-chatbot",
   "displayName": "RCS AI Chatbot (OpenAI)",
-  "description": "Send RCS appointment reminders and reply to inbound messages with an AI chatbot. Includes a dashboard (public/index.html), private data (assets/contacts.csv), and OpenAI conversation memory.",
+  "description": "Send RCS appointment reminders and reply to messages with an OpenAI assistant.",
+  "overview": {
+    "does": "You send an appointment reminder from the built-in dashboard, delivered over RCS with SMS as a fallback. If the customer replies, an OpenAI-powered assistant answers them automatically.",
+    "needs": "An OpenAI account with API access, and a Conversation API app with RCS and/or SMS channels configured."
+  },
   "runtime": "node",
   "category": "messaging",
   "tags": ["conversation-api", "rcs", "sms", "openai", "chatbot", "ai"],
@@ -13,25 +17,34 @@
   },
   "variables": {
     "LANDING_PAGE_ENABLED": {
+      "label": "Show landing page",
       "description": "Show Sinch landing page at / (set to false to serve your own home endpoint)",
-      "default": "false"
+      "default": "false",
+      "advanced": true
     },
     "CONVERSATION_APP_ID": {
+      "label": "Conversation API app ID",
       "description": "Sinch Conversation API App ID (from Dashboard)",
+      "link": { "url": "https://dashboard.sinch.com", "label": "Get it in the Sinch Dashboard" },
       "required": true
     },
     "OPENAI_MODEL": {
+      "label": "OpenAI model",
       "description": "OpenAI model to use for responses",
-      "default": "gpt-4o-mini"
+      "default": "gpt-4o-mini",
+      "advanced": true
     },
     "SYSTEM_PROMPT": {
+      "label": "System prompt",
       "description": "System prompt for AI personality",
       "default": "You are a helpful assistant. Be concise and friendly."
     }
   },
   "secrets": {
     "OPENAI_API_KEY": {
+      "label": "OpenAI API key",
       "description": "Your OpenAI API key",
+      "link": { "url": "https://platform.openai.com", "label": "Get your OpenAI API key" },
       "required": true
     }
   },

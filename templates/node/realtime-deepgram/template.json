@@ -1,7 +1,11 @@
 {
   "name": "realtime-deepgram",
   "displayName": "Realtime Voice: Deepgram Agent",
-  "description": "A voice agent using Deepgram's Voice Agent API. Single WebSocket orchestrates Nova STT, an LLM of your choice, and Aura TTS.",
+  "description": "Talk to a Deepgram voice agent over one WebSocket, no separate STT or TTS to wire up.",
+  "overview": {
+    "does": "Someone calls your number and talks directly with a Deepgram-powered voice agent that can check availability, take orders, book tables, and escalate to a human. One connection to Deepgram does the speech-to-text, the LLM and the text-to-speech, so there is nothing else to wire up.",
+    "needs": "A Deepgram account and API key."
+  },
   "runtime": "node",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "deepgram", "realtime", "benchmark"],
@@ -13,45 +17,61 @@
   },
   "variables": {
     "VOICE_SERVICE_ID": {
+      "label": "Voice service",
       "description": "Voice API v2 service id. The runtime checks it against the service id in each webhook's Authorization header once VOICE_SERVICE_SECRET is set",
       "required": false
     },
     "BUSINESS_NAME": {
+      "label": "Business name",
       "description": "Your business name, used in greetings and spoken responses",
       "required": true
     },
     "AGENT_NAME": {
+      "label": "Agent name",
       "description": "Name for the AI agent (e.g. Mav, Alex, Sam)",
       "required": true
     },
     "TIMEZONE": {
+      "label": "Timezone",
       "description": "Timezone for date/time calculations (IANA format, e.g. America/Los_Angeles)",
-      "default": "America/Los_Angeles"
+      "default": "America/Los_Angeles",
+      "advanced": true
     },
     "ESCALATION_PHONE": {
+      "label": "Escalation phone number",
       "description": "Phone number to transfer calls to when a caller requests a human (e.g. +15551234567)",
       "required": false
     },
     "DG_STT_MODEL": {
+      "label": "Speech-to-text model",
       "description": "Deepgram STT model",
-      "default": "nova-3"
+      "default": "nova-3",
+      "advanced": true
     },
     "DG_TTS_VOICE": {
+      "label": "Voice",
       "description": "Deepgram Aura-2 voice (thalia, apollo, athena, orion, luna, etc.)",
-      "default": "aura-2-thalia-en"
+      "default": "aura-2-thalia-en",
+      "advanced": true
     },
     "DG_LLM_PROVIDER": {
+      "label": "LLM provider",
       "description": "LLM provider: open_ai, anthropic, google, groq, aws_bedrock, nvidia",
-      "default": "open_ai"
+      "default": "open_ai",
+      "advanced": true
     },
     "DG_LLM_MODEL": {
+      "label": "LLM model",
       "description": "LLM model ID for the chosen provider",
-      "default": "gpt-4o-mini"
+      "default": "gpt-4o-mini",
+      "advanced": true
     }
   },
   "secrets": {
     "DEEPGRAM_API_KEY": {
+      "label": "Deepgram API key",
       "description": "Deepgram API key from console.deepgram.com",
+      "link": { "url": "https://console.deepgram.com", "label": "Get your Deepgram API key" },
       "required": true
     }
   },
