@@ -1,99 +1,22 @@
 import type { FunctionContext, FunctionRequest, FunctionResponse } from '@sinch/functions-runtime';
-import { commands, type WebhookRequest } from '@sinch/functions-runtime';
+import { onCall, endpointNumber, type CallEvent } from '@sinch/functions-runtime/voice';
 import { DatabaseSync } from 'node:sqlite';
 
 /**
- * Track Call Status — the Functions port of the Voice API v2 "Track Call Status" tutorial.
- *
- * Webhooks are the recommended way to track a call in real time: every `call.*` event the
- * platform delivers to the function root is written to a `call_events` row, so `GET /calls`,
- * `GET /calls?callId=...` and `GET /events` serve the tutorial's polling fallback from our own
- * table instead of calling the Voice API back.
+ * Track Call Status: every `call.*` event the platform delivers to the function root is written
+ * to a `call_events` row, then served back through a small polling API and a live dashboard.
  */
 
-const GREETING_TEXT = process.env.GREETING_TEXT || 'Thank you for calling. This call is being tracked. Goodbye.';
+export const voiceWebhook = onCall({
+  incoming: (call, builder, context) => {
+    logEvent(context, call);
+    return builder.answer().say('Thank you for calling. This call is being tracked. Goodbye.').hangup();
+  },
 
-// ─── Database ──────────────────────────────────────────────────────────────
-
-let _db: DatabaseSync | null = null;
-
-function getDb(context: FunctionContext): DatabaseSync {
-  if (!_db) {
-    _db = new DatabaseSync(context.database);
-    _db.exec(`
-      CREATE TABLE IF NOT EXISTS call_events (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        call_id TEXT,
-        session_id TEXT,
-        event TEXT NOT NULL,
-        from_number TEXT,
-        to_number TEXT,
-        direction TEXT,
-        call_result TEXT,
-        received_at TEXT NOT NULL,
-        raw TEXT NOT NULL
-      )
-    `);
-    _db.exec('CREATE INDEX IF NOT EXISTS idx_call_events_call_id ON call_events (call_id)');
-    _db.exec('CREATE INDEX IF NOT EXISTS idx_call_events_event ON call_events (event)');
-  }
-  return _db;
-}
-
-/** Record a `call.*` event. Every event that reaches the function root lands here. */
-function logEvent(context: FunctionContext, request: WebhookRequest): void {
-  const call = (request.call ?? {}) as Record<string, any>;
-
-  const db = getDb(context);
-  db.prepare(
-    `INSERT INTO call_events (call_id, session_id, event, from_number, to_number, direction, call_result, received_at, raw)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    call.callId ?? null,
-    call.sessionId ?? null,
-    request.event,
-    call.from?.phone?.number ?? null,
-    call.to?.phone?.number ?? null,
-    call.direction ?? null,
-    call.callResult ?? null,
-    new Date().toISOString(),
-    JSON.stringify(request)
-  );
-}
-
-// ─── Voice v2 webhook ────────────────────────────────────────────────────────
-
-/**
- * Every handler here needs `context.database`, so this uses the wrapper form: a plain
- * `(context, event)` function — the shape the runtime actually invokes — that closes over
- * `context` and delegates to `context.voice`'s dispatcher.
- */
-export const voiceWebhook = async (context: FunctionContext, event: WebhookRequest) =>
-  context.voice.onCall({
-    incoming: (e) => {
-      logEvent(context, e);
-      return commands().answer().say(GREETING_TEXT).hangup().build();
-    },
-
-    answered: (e) => {
-      logEvent(context, e);
-    },
-
-    manage: (e) => {
-      logEvent(context, e);
-    },
-
-    completed: (e) => {
-      logEvent(context, e);
-    },
-
-    // amd.* and anything else the platform sends that isn't listed above.
-    fallback: (e) => {
-      logEvent(context, e);
-    },
-  })(event);
-
-// ─── Polling endpoints ───────────────────────────────────────────────────────
+  completed: (call, builder, context) => {
+    logEvent(context, call);
+  },
+});
 
 /**
  * GET /calls            — latest 100 calls, grouped by call_id, with their last event and duration
@@ -138,18 +61,48 @@ export async function calls(context: FunctionContext, request: FunctionRequest):
   return { statusCode: 200, body: { calls: rows } };
 }
 
-/** GET /events?event=call.hangup&limit=50 — the raw event log, newest first, optionally filtered. */
-export async function events(context: FunctionContext, request: FunctionRequest): Promise<FunctionResponse> {
+// ─── Database ──────────────────────────────────────────────────────────────
+
+let _db: DatabaseSync | null = null;
+
+function getDb(context: FunctionContext): DatabaseSync {
+  if (!_db) {
+    _db = new DatabaseSync(context.database);
+    _db.exec(`
+      CREATE TABLE IF NOT EXISTS call_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        call_id TEXT,
+        session_id TEXT,
+        event TEXT NOT NULL,
+        from_number TEXT,
+        to_number TEXT,
+        direction TEXT,
+        call_result TEXT,
+        received_at TEXT NOT NULL,
+        raw TEXT NOT NULL
+      )
+    `);
+    _db.exec('CREATE INDEX IF NOT EXISTS idx_call_events_call_id ON call_events (call_id)');
+    _db.exec('CREATE INDEX IF NOT EXISTS idx_call_events_event ON call_events (event)');
+  }
+  return _db;
+}
+
+/** Record a `call.*` event. Every event that reaches the function root lands here. */
+function logEvent(context: FunctionContext, request: CallEvent): void {
   const db = getDb(context);
-  const eventFilter = request.query?.event as string | undefined;
-  const rawLimit = Number(request.query?.limit);
-  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 50;
-
-  const rows = eventFilter
-    ? db
-        .prepare('SELECT * FROM call_events WHERE event = ? ORDER BY id DESC LIMIT ?')
-        .all(eventFilter, limit)
-    : db.prepare('SELECT * FROM call_events ORDER BY id DESC LIMIT ?').all(limit);
-
-  return { statusCode: 200, body: { events: rows } };
+  db.prepare(
+    `INSERT INTO call_events (call_id, session_id, event, from_number, to_number, direction, call_result, received_at, raw)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    request.callId,
+    request.sessionId,
+    request.event,
+    endpointNumber(request.from) || null,
+    endpointNumber(request.to) || null,
+    request.direction ?? null,
+    request.callResult ?? null,
+    new Date().toISOString(),
+    JSON.stringify(request)
+  );
 }

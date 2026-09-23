@@ -16,12 +16,6 @@
     "externalServices": ["openai"]
   },
   "variables": {
-    "LANDING_PAGE_ENABLED": {
-      "label": "Show landing page",
-      "description": "Show Sinch landing page at / (set to false to serve your own home endpoint)",
-      "default": "false",
-      "advanced": true
-    },
     "CONVERSATION_APP_ID": {
       "label": "Conversation API app ID",
       "description": "Sinch Conversation API App ID (from Dashboard)",

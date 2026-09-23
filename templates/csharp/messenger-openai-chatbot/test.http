@@ -1,6 +1,3 @@
-### Health check
-GET http://localhost:3000/health
-
 ### Simulate MESSAGE_INBOUND webhook (text message via SMS)
 POST http://localhost:3000/webhook/conversation
 Content-Type: application/json
@@ -102,33 +99,6 @@ Content-Type: application/json
     "accept_time": "2025-12-15T23:01:14.530949Z",
     "sender_id": "",
     "processing_mode": "CONVERSATION"
-  },
-  "message_metadata": "",
-  "correlation_id": "",
-  "channel_metadata": {}
-}
-
-### Simulate MESSAGE_DELIVERY webhook
-POST http://localhost:3000/webhook/conversation
-Content-Type: application/json
-
-{
-  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
-  "accepted_time": "2025-12-15T23:01:20.000Z",
-  "event_time": "2025-12-15T23:01:20.000Z",
-  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
-  "message": {
-    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYJ",
-    "direction": "TO_CONTACT"
-  },
-  "message_delivery_report": {
-    "message_id": "msg_123456",
-    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
-    "status": "DELIVERED",
-    "channel_identity": {
-      "channel": "SMS",
-      "identity": "+12017778609"
-    }
   },
   "message_metadata": "",
   "correlation_id": "",

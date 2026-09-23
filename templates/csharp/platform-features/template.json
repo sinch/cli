@@ -1,0 +1,46 @@
+{
+  "name": "platform-features",
+  "displayName": "Platform Features Demo",
+  "description": "Store a note in cache, storage, and SQLite at once, so you can see all three land.",
+  "overview": {
+    "does": "You create, read, and list notes through a small API. The function stores each note in fast cache and durable storage at once. A read checks cache first and falls back to storage on a miss, refilling the cache, and every read and write is counted in a SQLite database you can check.",
+    "needs": "Nothing besides your Sinch project."
+  },
+  "runtime": "csharp",
+  "category": "general",
+  "tags": ["cache", "storage", "database", "persistence", "educational"],
+  "difficulty": "intermediate",
+  "features": ["cache", "storage", "database"],
+  "requirements": {
+    "sinchServices": []
+  },
+  "variables": {},
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/notes",
+      "method": "POST",
+      "description": "Create a note (writes cache + storage backup)"
+    },
+    {
+      "path": "/notes",
+      "method": "GET",
+      "description": "Get a note by key (query: ?key=name)"
+    },
+    {
+      "path": "/list",
+      "method": "GET",
+      "description": "List all note keys from storage"
+    },
+    {
+      "path": "/stats",
+      "method": "GET",
+      "description": "Read operation counts from SQLite"
+    },
+    {
+      "path": "/health",
+      "method": "GET",
+      "description": "Verify all three persistence layers"
+    }
+  ]
+}

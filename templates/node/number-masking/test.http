@@ -8,7 +8,7 @@
 @numberA = +15551234567
 @numberB = +15559876543
 
-# Protected endpoints use Basic Auth with your project API key/secret.
+# /mask and /deleteMask use Basic Auth with your project API key/secret.
 # In local dev, auth is bypassed when PROJECT_ID_API_KEY is not set.
 # For deployed functions, use: curl -u YOUR_API_KEY:YOUR_API_SECRET https://your-function-url/mask
 
@@ -19,22 +19,15 @@ Content-Type: {{contentType}}
 
 {
   "numberA": "{{numberA}}",
-  "numberB": "{{numberB}}",
-  "sessionDurationMinutes": 60,
-  "metadata": {
-    "customerOrderId": "ORDER-123",
-    "deliveryType": "food"
-  }
+  "numberB": "{{numberB}}"
 }
 
-### 2. Get Session Status
-# Gets the status of an existing session using numberA and numberB
-GET {{host}}/getMask?numberA=%2B15551234567&numberB=%2B15559876543
+### 2. List Active Sessions
+GET {{host}}/
 Content-Type: {{contentType}}
 
 ### 3. call.incoming - Party A Calls Sinch Number
-# Expect answer, bridgeCall 'bridge' and a dial to Party B whose `from` is the Sinch number,
-# plus `events.onHangup` ending the 'destination' leg when Party A hangs up first
+# Expect answer and a dial to Party B whose `from` is the Sinch number
 POST {{host}}/
 Content-Type: {{contentType}}
 
@@ -81,22 +74,7 @@ Content-Type: {{contentType}}
   }
 }
 
-### 6. call.hangup - Call Ended
-# Logs and returns nothing, so the runtime answers 204. The session TTL does the cleanup
-POST {{host}}/
-Content-Type: {{contentType}}
-
-{
-  "event": "call.hangup",
-  "call": {
-    "callId": "01LOCALTEST0000000000000001",
-    "sessionId": "01LOCALTEST0000000000000002",
-    "callResult": "COMPLETED",
-    "durationSeconds": 180
-  }
-}
-
-### 7. Delete Masking Session
+### 6. Delete Masking Session
 # Deletes an active masking session using numberA and numberB
 DELETE {{host}}/deleteMask?numberA=%2B15551234567&numberB=%2B15559876543
 Content-Type: {{contentType}}

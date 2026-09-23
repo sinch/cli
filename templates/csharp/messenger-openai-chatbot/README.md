@@ -5,14 +5,8 @@ AI-powered chatbot for Facebook Messenger, WhatsApp, SMS, and other channels usi
 ## Why this template
 
 - **One function, every channel**: Conversation API abstracts Messenger, WhatsApp, SMS, and more behind a single webhook, so your AI logic works everywhere
-- **Conversation memory without a database**: OpenAI Responses API handles 30-day context retention server-side, cached per-contact via `FunctionContext.Cache`
+- **Conversation memory without a database**: OpenAI Responses API handles context retention server-side; the conversation continues naturally while the cached response ID lives (24 hours), via `FunctionContext.Cache`
 - **C# Conversation patterns**: shows `SinchConversationController` with typed callback handlers, the cleanest way to handle messaging webhooks in .NET
-
-## Features
-
-- **Multi-channel support**: Works with Facebook Messenger, WhatsApp, SMS, and other Conversation API channels
-- **Conversation memory**: Uses OpenAI Responses API with `previous_response_id` for natural multi-turn conversations
-- **Per-contact caching**: Response IDs cached using `FunctionContext.Cache`
 
 ## Prerequisites
 
@@ -31,7 +25,6 @@ The platform injects your Sinch project ID and API credentials automatically; yo
 | `OPENAI_API_KEY` | Your OpenAI API key | Yes (secret) |
 | `OPENAI_MODEL` | OpenAI model to use for responses (default: gpt-4o-mini) | No |
 | `SYSTEM_PROMPT` | System prompt for AI personality (default: "You are a helpful customer service assistant. Be concise and friendly.") | No |
-| `VERBOSE` | Enable verbose logging (default: false) | No |
 | `FROM_NUMBER` | Your SMS sender number in E.164 format (required for SMS channel only) | No |
 
 ## Webhook setup
@@ -40,7 +33,7 @@ The platform injects your Sinch project ID and API credentials automatically; yo
 2. In Sinch Dashboard, go to your Conversation API app
 3. Add a webhook with:
    - **Target URL**: Your function URL
-   - **Triggers**: `MESSAGE_INBOUND`, `MESSAGE_DELIVERY` (optional)
+   - **Triggers**: `MESSAGE_INBOUND`
 
 ## How it works
 
@@ -77,12 +70,12 @@ Update `SYSTEM_PROMPT` to customize the AI's behavior:
 Override additional handlers in `FunctionController`:
 
 ```csharp
-public override Task<IActionResult> EventInbound(EventInboundCallback callback)
+public override Task<IActionResult> EventInbound(InboundEvent callback)
 {
     // Handle typing indicators, etc.
 }
 
-public override Task<IActionResult> ConversationStart(ConversationStartCallback callback)
+public override Task<IActionResult> ConversationStart(ConversationStartEvent callback)
 {
     // Handle new conversation start
 }

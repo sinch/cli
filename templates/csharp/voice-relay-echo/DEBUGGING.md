@@ -68,8 +68,8 @@ Traditional approach (still supported):
 ### Accessing Sinch SDK and Credentials
 
 Functions inherit from `SinchVoiceController`. Voice API v2 delivers `call.*` events to the
-function root; override `Handlers` to claim the stages you answer. `Context`, `Configuration`
-and `Logger` come from the base class.
+function root; override the `On*`/`On*Async` virtuals to claim the stages you answer. `Context`,
+`Configuration` and `Logger` come from the base class.
 
 ```csharp
 public class FunctionController(FunctionContext context,
@@ -77,27 +77,18 @@ public class FunctionController(FunctionContext context,
                                 ILogger<FunctionController> logger)
     : SinchVoiceController(context, configuration, logger)
 {
-    protected override CallHandlers Handlers => new()
+    protected override async Task<CallFlow> OnIncomingAsync(Call call, CommandBuilder builder)
     {
-        Incoming = async request =>
-        {
-            var companyName = Configuration["COMPANY_NAME"] ?? "Your Company";
-            var callId = request.Call?["callId"]?.ToString() ?? "";
-            Logger.LogInformation("Call {CallId}", callId);
+        var companyName = Configuration["COMPANY_NAME"] ?? "Your Company";
+        Logger.LogInformation("Call {CallId}", call.CallId);
 
-            await Context.Cache.Set("lastCall", callId, 300);
+        await Context.Cache.Set("lastCall", call.CallId, 300);
 
-            return new CommandBuilder()
-                .Answer()
-                .Say($"Thanks for calling {companyName}.")
-                .Hangup()
-                .Build();
-        }
-    };
-
-    // Still abstract on the base class. Leave it returning 200 in a v2-only function.
-    public override Task<IActionResult> Ice(IceCallbackModel callbackData) =>
-        Task.FromResult<IActionResult>(Ok());
+        return builder
+            .Answer()
+            .Say($"Thanks for calling {companyName}.")
+            .Hangup();
+    }
 }
 ```
 

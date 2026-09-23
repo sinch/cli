@@ -9,11 +9,11 @@ calling the Voice API back.
 
 ## What it does
 
-- Every `call.*` event the platform delivers to the function root — `call.incoming`,
-  `call.answered`, `call.menu`, `call.hangup`, `call.failed`, `call.amd.*`,
-  `call.webhook.*`, anything else — is written to a `call_events` row in SQLite.
-- `call.incoming` answers the call, plays `GREETING_TEXT`, and hangs up. A test call produces
-  `incoming → answered → hangup` rows; every other event is logged and answered `204`.
+- Every `call.*` event the platform delivers to the function root is written to a
+  `call_events` row in SQLite.
+- `call.incoming` answers the call, plays a greeting, and hangs up. `call.hangup` and
+  `call.failed` carry a `callResult` (`COMPLETED`, `NO_ANSWER`, `BUSY`, `FAILED`, ...) — the
+  answered-or-not outcome — and are logged.
 - A dashboard at `/` lists calls and auto-refreshes every 5 seconds from `/calls`.
 
 ## Endpoints
@@ -24,7 +24,6 @@ calling the Voice API back.
 | GET | `/` | Dashboard (auto-served from `public/index.html`) |
 | GET | `/calls` | Latest 100 calls, grouped by `call_id`, with last event and duration |
 | GET | `/calls?callId=...` | All events recorded for one call |
-| GET | `/events?event=call.hangup&limit=50` | Raw event log, newest first, optionally filtered by event name |
 
 `GET /calls/{callId}` from the tutorial becomes a query parameter here (`?callId=...`) rather
 than a path segment: the Functions runtime routes every request on the *last* path segment as
@@ -35,8 +34,7 @@ the call ID itself. Query strings are the platform's existing convention for thi
 ## Setup
 
 1. `sinch functions init` runs the Voice v2 service picker and writes `VOICE_SERVICE_ID`.
-2. Optionally set `GREETING_TEXT` to whatever you want the caller to hear before the call hangs up.
-3. `sinch functions deploy` points the service's inbound webhook at the deployed function.
+2. `sinch functions deploy` points the service's inbound webhook at the deployed function.
 
 ## Try it
 

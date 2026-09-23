@@ -1,50 +1,20 @@
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.Mvc;
+using SinchFunctions.AI;
 using SinchFunctions.AI.ElevenLabs;
 using SinchFunctions.Controllers;
-using SinchFunctions.Utils;
-using SinchFunctions.Voice.V2;
 
 namespace SinchFunctions
 {
-    /// <summary>
-    /// ElevenLabs Lead Generation Template
-    ///
-    /// Make outbound calls using ElevenLabs AI agents for lead generation,
-    /// appointment reminders, surveys, and other outbound campaigns.
-    ///
-    /// Features:
-    /// - HTTP endpoint to trigger outbound calls programmatically
-    /// - Voice API v2: Sinch dials the customer and bridges the ElevenLabs agent in on answer
-    /// - Dynamic variable injection for personalized conversations
-    /// - Post-call webhook handling for transcripts and analytics
-    /// - Secure API key management via user-secrets
-    /// </summary>
-    [Route("")]
-    public class FunctionController : SinchController
+    /// <summary>Places outbound calls and hands them to an ElevenLabs AI agent over Voice API v2.</summary>
+    public class FunctionController(
+        FunctionContext context,
+        IConfiguration configuration,
+        ILogger<FunctionController> logger,
+        AgentState agentState)
+        : SinchController(context, configuration, logger)
     {
-        private readonly AgentState _agentState;
-
-        /// <summary>
-        /// Initialize controller with the ElevenLabs auto-configuration state
-        /// </summary>
-        public FunctionController(
-            FunctionContext context,
-            IConfiguration configuration,
-            ILogger<FunctionController> logger,
-            AgentState agentState)
-            : base(context, configuration, logger)
-        {
-            _agentState = agentState;
-        }
-
-        /// <summary>
-        /// Checks the HTTP Basic Auth credentials on the request against
-        /// CALL_API_USERNAME and CALL_API_PASSWORD. Until both are configured
-        /// every caller is rejected.
-        /// </summary>
         private bool CallerAuthorized()
         {
             var username = Configuration["CALL_API_USERNAME"];
@@ -109,40 +79,48 @@ namespace SinchFunctions
                 return BadRequest(new { success = false, error = "Phone number is required" });
             }
 
-            var agentNumber = VoiceController.AgentNumber(Configuration, _agentState);
+            var agentNumber = VoiceController.AgentNumber(Configuration, agentState);
 
             if (string.IsNullOrEmpty(agentNumber))
             {
                 Logger.LogError("No ElevenLabs number available. Check ELEVENLABS_AUTO_CONFIGURE or ELEVENLABS_SIP_NUMBER");
-                return StatusCode(500, new {
+                return StatusCode(500, new
+                {
                     success = false,
                     error = "No number is imported into ElevenLabs yet. Leave ELEVENLABS_AUTO_CONFIGURE on, or set ELEVENLABS_SIP_NUMBER"
                 });
             }
 
-            // Normalize phone number (handle URL encoding issues)
             var phoneNumber = request.PhoneNumber.Trim();
             if (phoneNumber.Length > 0 && char.IsDigit(phoneNumber[0]) && !phoneNumber.StartsWith("+"))
             {
                 phoneNumber = "+" + phoneNumber;
             }
 
+            var headers = AgentHeaders(request.Variables);
+
             Logger.LogInformation("Making outbound call: To={PhoneNumber}", phoneNumber);
 
             try
             {
-                var result = await Context.Voice.BridgeAsync(
-                    Dial.Phone(phoneNumber),
-                    VoiceController.AgentEndpoint(agentNumber, request.Variables),
-                    new BridgeOptions { From = Dial.Phone(agentNumber) });
+                var response = await Context.Voice.CallAsync(Dial.Phone(phoneNumber), new DialOptions
+                {
+                    From = Dial.Phone(agentNumber),
+                    OnAnswer = new CommandBuilder().DialAgent(AgentProvider.ElevenLabs, agentNumber, new DialAgentOptions
+                    {
+                        LiveLeg = Client.OriginLeg,
+                        From = Dial.Phone(phoneNumber),
+                        Headers = headers
+                    })
+                });
 
-                Logger.LogInformation("Outbound call initiated: SessionId={SessionId}", result.SessionId);
+                Logger.LogInformation("Outbound call initiated: SessionId={SessionId}", response.SessionId);
 
                 return Ok(new
                 {
                     success = true,
                     message = "Outbound call initiated",
-                    sessionId = result.SessionId
+                    sessionId = response.SessionId
                 });
             }
             catch (ArgumentException ex)
@@ -173,67 +151,39 @@ namespace SinchFunctions
         }
 
         /// <summary>
-        /// Health check endpoint
-        /// GET /health
+        /// Turns the caller-supplied variables into extra SIP headers for the agent leg. Each one
+        /// rides the SIP INVITE as an X- header, so the agent prompt reads it prefixed:
+        /// "customer_name" arrives as {{sip_customer_name}}. Dial.Sip rejects a CR, LF or NUL in a
+        /// name or value before it reaches the wire.
         /// </summary>
-        [HttpGet("health")]
-        public IActionResult HealthCheck()
+        private static Dictionary<string, string>? AgentHeaders(Dictionary<string, object>? variables)
         {
-            var agentId = Configuration["ELEVENLABS_AGENT_ID"];
-
-            // Calls need a number imported into ElevenLabs: the one auto-configuration imported on
-            // startup, or the one named by ELEVENLABS_SIP_NUMBER
-            var hasNumber = !string.IsNullOrEmpty(VoiceController.AgentNumber(Configuration, _agentState));
-
-            var isConfigured = !string.IsNullOrEmpty(agentId) && hasNumber;
-
-            return Ok(new
+            if (variables == null || variables.Count == 0)
             {
-                status = "healthy",
-                configured = isConfigured,
-                timestamp = DateTime.UtcNow
-            });
+                return null;
+            }
+
+            return variables
+                .Where(v => v.Value != null)
+                .ToDictionary(v => $"X-{v.Key}", v => v.Value.ToString()!);
         }
     }
 
-    /// <summary>
-    /// Request model for making outbound calls
-    /// </summary>
     public class OutboundCallRequest
     {
-        /// <summary>
-        /// Phone number to call (E.164 format: +15551234567)
-        /// </summary>
         public string PhoneNumber { get; set; } = string.Empty;
 
         /// <summary>
         /// Dynamic variables to personalize the conversation. Each one rides the SIP INVITE as an
         /// X- header, so the agent prompt reads it prefixed: "customer_name" below arrives as
         /// {{sip_customer_name}}.
-        ///
-        /// Example:
-        /// {
-        ///   "customer_name": "John Doe",
-        ///   "appointment_date": "March 15th",
-        ///   "confirmation_code": "ABC123"
-        /// }
         /// </summary>
         public Dictionary<string, object>? Variables { get; set; }
     }
 
-    /// <summary>
-    /// Controller for handling ElevenLabs webhooks.
-    /// Processes post-call data including transcripts and call metadata.
-    /// </summary>
-    public class MyAgentWebhooksController : AgentController
+    /// <summary>Handles the ElevenLabs post-call webhook.</summary>
+    public class MyAgentWebhooksController(ILogger<MyAgentWebhooksController> logger) : AgentController
     {
-        private readonly ILogger<MyAgentWebhooksController> _logger;
-
-        public MyAgentWebhooksController(ILogger<MyAgentWebhooksController> logger)
-        {
-            _logger = logger;
-        }
-
         /// <summary>
         /// Handle post-call webhook from ElevenLabs.
         /// Called after each call completes with transcript, metadata, and analysis.
@@ -243,47 +193,26 @@ namespace SinchFunctions
         /// 2. Add Post-Call Webhook URL: https://your-function.fn-dev.sinch.com/webhook/elevenlabs/post-call
         /// 3. Enable the webhook and save
         ///
-        /// The webhook will receive:
-        /// - Full conversation transcript
-        /// - Call duration and metadata
-        /// - AI-generated analysis and summary
-        /// - Custom fields (sentiment, intent, etc.)
-        ///
-        /// Alternatively, you can fetch conversation details on-demand using:
-        /// var conversation = await ElevenLabs.GetConversationDetails(conversationId);
+        /// The webhook carries the full transcript, duration, metadata, and AI-generated analysis
+        /// (sentiment, intent, custom fields). Fetch it on demand instead with
+        /// ElevenLabs.GetConversationDetails(conversationId).
         /// </summary>
         public override async Task<IActionResult> HandlePostCallWebhook([FromBody] AgentPostCallWebhook webhook)
         {
             if (webhook?.Data == null)
             {
-                _logger.LogWarning("Post-call webhook received with null data");
+                logger.LogWarning("Post-call webhook received with null data");
                 return BadRequest("Missing webhook data");
             }
 
-            _logger.LogInformation(
+            logger.LogInformation(
                 "Post-call webhook: ConversationId={ConversationId}, Duration={Duration}s, Status={Status}, CallSuccessful={CallSuccessful}",
                 webhook.Data.ConversationId,
                 webhook.Data.Metadata?.CallDurationSecs,
                 webhook.Data.Status,
                 webhook.Data.Analysis?.CallSuccessful);
 
-            // Log transcript turns
-            if (webhook.Data.Transcript != null && webhook.Data.Transcript.Count > 0)
-            {
-                _logger.LogInformation("Conversation had {TurnCount} turns", webhook.Data.Transcript.Count);
-
-                // Example: Log full conversation
-                foreach (var turn in webhook.Data.Transcript)
-                {
-                    _logger.LogDebug("{Role}: {Message}", turn.Role, turn.Message);
-                }
-            }
-
-            // Log AI summary if available
-            if (!string.IsNullOrEmpty(webhook.Data.Analysis?.TranscriptSummary))
-            {
-                _logger.LogInformation("AI Summary: {Summary}", webhook.Data.Analysis.TranscriptSummary);
-            }
+            logger.LogInformation("Conversation had {TurnCount} turns", webhook.Data.Transcript?.Count ?? 0);
 
             // TODO: Save transcript and metadata to your database
             // Example:
@@ -306,21 +235,20 @@ namespace SinchFunctions
             //     // Access collected email (string)
             //     if (collectedData?.TryGetValue("email", out var emailResult) == true) {
             //         var email = emailResult.Value; // Already a string
-            //         _logger.LogInformation("Collected email: {Email} (rationale: {Rationale})",
-            //             email, emailResult.Rationale);
+            //         logger.LogInformation("Collected email rationale: {Rationale}", emailResult.Rationale);
             //         // await _emailService.SendConfirmation(email);
             //     }
             //
             //     // Access collected phone number (integer/number stored as string)
             //     if (collectedData?.TryGetValue("phone_number", out var phoneResult) == true) {
             //         var phone = phoneResult.Value; // String value
-            //         _logger.LogInformation("Phone: {Phone}, Type: {Type}", phone, phoneResult.JsonSchema?.Type);
+            //         logger.LogInformation("Collected phone number, type: {Type}", phoneResult.JsonSchema?.Type);
             //     }
             //
             //     // Access boolean field (convert from string)
             //     if (collectedData?.TryGetValue("interested", out var interestedResult) == true) {
             //         if (bool.TryParse(interestedResult.Value, out var interested)) {
-            //             _logger.LogInformation("Customer interested: {Interested}", interested);
+            //             logger.LogInformation("Customer interested: {Interested}", interested);
             //         }
             //     }
             // }
@@ -328,8 +256,7 @@ namespace SinchFunctions
             // Example: Check evaluation criteria
             // if (webhook.Data.Analysis?.EvaluationCriteriaResults != null) {
             //     foreach (var (key, criteria) in webhook.Data.Analysis.EvaluationCriteriaResults) {
-            //         _logger.LogInformation("Criteria '{Key}': {Result} - {Rationale}",
-            //             key, criteria.Result, criteria.Rationale);
+            //         logger.LogInformation("Criteria '{Key}': {Result}", key, criteria.Result);
             //     }
             // }
 

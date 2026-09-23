@@ -1,0 +1,76 @@
+### Realtime Voice Agent: Google Gemini Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### [Authorize] endpoints accept HTTP Basic Auth with either the project's access key pair or an
+### ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with no credentials configured:
+###   dotnet user-secrets set "ADMIN_USER" "admin"
+###   dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+### adminBasic below is base64 of "admin:local-dev-password" -- recompute it if you change either value.
+@adminBasic = YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
+
+### 0. No credentials - [Authorize] must reject this, not just let the runtime answer
+# @auth: unauthenticated
+GET {{host}}/conversations
+
+### 1. GET /conversations -- last 20 saved call transcripts, newest first
+# @auth: authenticated
+GET {{host}}/conversations
+Authorization: Basic {{adminBasic}}
+
+### 1b. GET /conversations by a real browser session, not Basic Auth
+# Logs in with ADMIN_USER/ADMIN_PASSWORD against the runtime's own /login (the page an operator
+# hits when they open this URL directly), keeps the sinch_session cookie it sets, then loads the
+# page with it -- proves the cookie-based path works, not just the API's Basic Auth path.
+# @auth: login
+GET {{host}}/conversations
+
+### 2. call.incoming - an inbound call arrived
+# agent.Connect answers the call, bridges it, and dials the stream leg the runtime maps
+# automatically for RestaurantAgent
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.incoming",
+  "call": {
+    "callId": "test-call-123",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "IN_PROGRESS",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/test-call-123",
+    "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
+    "to": { "type": "PHONE", "phone": { "number": "+15559876543" } }
+  }
+}
+
+### 3. call.hangup - the caller hung up
+# Either socket closing tears the other down; OnEndAsync saves the transcript. (This synthetic
+# webhook-only test never dials a real stream leg, so no conversation file appears from it.)
+POST {{host}}/
+Content-Type: {{contentType}}
+
+{
+  "event": "call.hangup",
+  "call": {
+    "callId": "test-call-123",
+    "projectId": "00000000-0000-0000-0000-000000000000",
+    "serviceId": "00000000-0000-4000-8000-000000000000",
+    "sessionId": "test-session-001",
+    "startTime": "2026-01-01T12:00:00Z",
+    "callType": "PHONE",
+    "direction": "INBOUND",
+    "originationType": "PHONE",
+    "callResult": "COMPLETED",
+    "callRate": { "currencyCode": "USD", "amount": "0.0000" },
+    "callResourceUrl": "https://calling.api.sinch.com/v2/calls/test-call-123"
+  }
+}

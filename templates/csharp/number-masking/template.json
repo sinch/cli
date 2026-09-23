@@ -10,7 +10,7 @@
   "category": "voice",
   "tags": ["masking", "voice", "voice-v2", "privacy", "routing", "session-management"],
   "difficulty": "intermediate",
-  "features": ["cache", "voice"],
+  "features": ["cache", "voice", "voice-v2"],
   "requirements": {
     "sinchServices": ["voice"]
   },

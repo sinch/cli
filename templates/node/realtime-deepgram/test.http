@@ -1,44 +1,67 @@
 @host = http://localhost:3000
+@callId = 01ABCDEFGHIJKLMNOPQRSTUVWX
 
-### (/health belongs to the runtime, not to this function — hence /conversations)
+### GET /conversations is auth-gated — Basic Auth against the project key/secret
+### or ADMIN_USER/ADMIN_PASSWORD. Base64 below is "admin:local-dev-password", the credentials the test runner injects.
 ### List recent conversations
 GET {{host}}/conversations
+Authorization: Basic YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
 
-### call.incoming — answers, bridges, and dials the STREAM leg at /stream
+### call.incoming — inbound call, expect a plan that answers and dials the media leg
 POST {{host}}/voiceWebhook
 Content-Type: application/json
 
 {
   "event": "call.incoming",
   "call": {
-    "callId": "test-call-001",
-    "sessionId": "test-session-001",
+    "callId": "{{callId}}",
+    "sessionId": "01SESSIONSESSIONSESSIONSES",
     "from": { "type": "PHONE", "phone": { "number": "+15551234567" } },
     "to": { "type": "PHONE", "phone": { "number": "+15559876543" } }
   }
 }
 
-### call.answered — the STREAM leg's own dial handled it, so this returns 204
+### call.answered — no handler, so expect 204: this template is inbound-only and names the dial's events
 POST {{host}}/voiceWebhook
 Content-Type: application/json
 
 {
   "event": "call.answered",
   "call": {
-    "callId": "test-call-002",
-    "sessionId": "test-session-001",
+    "callId": "{{callId}}",
+    "sessionId": "01SESSIONSESSIONSESSIONSES",
     "callName": "stream"
   }
 }
 
-### call.hangup — writes the conversation record and returns 204
+### call.hangup — call ended, expect 204. (The transcript file only appears after a real
+### STREAM leg's `onEnd`, which this synthetic webhook-only test does not drive.)
 POST {{host}}/voiceWebhook
 Content-Type: application/json
 
 {
   "event": "call.hangup",
   "call": {
-    "callId": "test-call-001",
-    "sessionId": "test-session-001"
+    "callId": "{{callId}}",
+    "sessionId": "01SESSIONSESSIONSESSIONSES",
+    "result": "ANSWERED",
+    "reason": "CALLERHANGUP"
   }
 }
+
+### Expected Test Results:
+### 1. 200 with an empty array — no calls recorded yet
+### 2. 200 with callName "caller" and commands answer, bridgeCall "bridge",
+###    dial to a STREAM endpoint (16000 Hz) named "stream" whose onAnswer bridges
+###    into "bridge" and whose endOnHangup/endOnFailure both name "caller".
+###    500 when the stream URL is unresolvable — see the note below
+### 3. 204 with no body
+### 4. 204 with no body
+
+### Usage Notes:
+### - The dialled STREAM endpoint is this function's own /stream WebSocket. Deployed, the URL
+###   comes from FUNCTION_NAME and API_URL; locally neither is set, so export STREAM_URL with
+###   the tunnel URL `sinch functions dev` prints or step 2 fails with "Cannot determine
+###   stream URL".
+### - Step 2 only proves the plan shape. A real call needs VOICE_SERVICE_ID pointing at a
+###   Voice v2 service whose webhook is this function.

@@ -4,74 +4,58 @@ Connects inbound calls on a Sinch number to an ElevenLabs conversational AI agen
 
 ## How it works
 
-`FunctionController` extends `SinchVoiceController`. The Voice service posts every `call.*` event for the number to `POST /`, and the runtime dispatches them through the `Handlers` property.
+`FunctionController` extends `SinchVoiceController`. The Voice service posts every `call.*` event for the number to `POST /`, and the runtime dispatches them to the `On*` virtuals by event name.
 
-`call.incoming` answers the call. With `ESCALATION_PHONE` set it runs a menu that resolves both options itself, so the platform never has to come back for a decision:
+`OnIncoming` answers the call. With `ESCALATION_PHONE` set it runs a menu whose options carry their own flows, so the platform resolves the digit itself and never has to come back for a decision:
 
 ```csharp
-Incoming = request =>
+protected override CallFlow OnIncoming(Call call, CommandBuilder builder)
 {
-    var plan = new CommandBuilder()
+    var escalationPhone = EscalationPhone();
+
+    if (escalationPhone is not string phone)
+    {
+        return ConnectToAgent(builder.Answer(), AgentNumber(call));
+    }
+
+    return builder
         .Answer()
         .Menu("main", menu => menu
             .Prompt("Welcome to our customer support line. Press 1 to speak with our AI assistant, or press 0 to reach a person.")
-            .Match("0", c => c.Say("Connecting you now.").BridgeCall("bridge").Dial(phone, new DialOptions { ... }))
-            .Match("1", ConnectToAgent(new CommandBuilder(), AgentNumber(request)))
-            .OnFail(c => c.Say("No input received. Goodbye.").Hangup()))
-        .Build();
-
-    plan.CallName = "origin";
-
-    return Task.FromResult<Plan?>(plan);
+            .AddOption("0", c => c.Say("Connecting you now.").DialPhone(phone, new BridgeToOptions { LegName = "escalation" }))
+            .AddOption("1", c => ConnectToAgent(c, AgentNumber(call)))
+            .OnFail(c => c.Say("No input received. Goodbye.").Hangup()));
 }
 ```
 
 With no `ESCALATION_PHONE` there is no human to offer, so the call skips the menu and goes straight to `ConnectToAgent`.
 
-`call.hangup` and `call.failed` reach `Completed`, which logs the outcome and returns no commands. Anything else — including `call.menu`, since the menu already resolved the input — answers 204.
+`call.hangup` and `call.failed` reach `OnCompleted`, which logs the outcome. Anything else — including `call.menu`, since the menu already resolved the input — answers 204.
 
-`plan.CallName` is honoured on `call.incoming` and nowhere else. It names the inbound leg `origin` so the agent or escalation leg can refer to it.
+Only a `call.incoming` response may name the inbound leg, and it does so automatically: `builder.Answer()` names it `caller`, so `ConnectToAgent`/`DialAgent` and the escalation `DialPhone` can bridge to it and tear it down without any leg name ever being hand-written.
 
 ## Reaching the agent
 
-Pressing `1` puts the caller on a bridge and dials the agent into the same bridge:
+Pressing `2` calls `ConnectToAgent`, which dials the agent in with `DialAgent`:
 
 ```csharp
-new CommandBuilder()
-    .BridgeCall("bridge")
-    .Dial(Dial.Sip($"sip:{number}@sip.rtc.elevenlabs.io:5060", SipTransport.Tcp), new DialOptions
-    {
-        CallName = "agent",
-        MaxDuration = 3600,
-        OnAnswer = new CommandBuilder().BridgeCall("bridge"),
-        EndOnHangup = "origin",
-        EndOnFailure = "origin"
-    });
+builder.DialAgent(AgentProvider.ElevenLabs, number, new DialAgentOptions { MaxDuration = 3600 });
 ```
 
-ElevenLabs routes an inbound SIP call by the **number** in the user part, not by agent id: whichever agent is attached to that number in ElevenLabs answers. `ELEVENLABS_AGENT_ID` decides which agent auto-configuration attaches to the number, nothing more. The host is `sip.rtc.elevenlabs.io`; plain `sip.elevenlabs.io` is a different host and does not answer.
+`DialAgent` is the runtime's own answer/bridge/dial/teardown sequence for a SIP-based AI agent — it bridges to whichever leg is already live (the inbound leg from `OnIncoming`, or the live leg the menu option already knows about) and ends both legs together, however either one goes away. Called from inside the menu option's own lambda, it never needs to be told which leg is live and never renames one — that inference, and the "never rename a live leg" rule, are the runtime's job, not the template's.
+
+ElevenLabs routes an inbound SIP call by the **number** in the user part, not by agent id: whichever agent is attached to that number in ElevenLabs answers. `ELEVENLABS_AGENT_ID` decides which agent auto-configuration attaches to the number, nothing more.
 
 `AgentNumber` picks that number in order: `ELEVENLABS_SIP_NUMBER`, then the number auto-configuration imported and recorded on `AgentState`, then the number the caller dialled (`call.to.phone.number`). The dialled number comes last because auto-configuration imports exactly one number into ElevenLabs — on an application holding several, the one the caller happened to dial need not be the one with an agent behind it.
-
-`EndOnHangup` and `EndOnFailure` both name `origin`: whichever way the agent leg goes away — hung up, busy, rejected, timed out or failed to set up — the caller's leg ends with it instead of sitting on a bridge with nothing on the other side.
 
 With no number from any of the three — auto-configuration off, no `ELEVENLABS_SIP_NUMBER` and an event carrying no dialled number — `ConnectToAgent` returns a spoken apology and a hangup rather than dialling an address with an empty user part.
 
 ## Escalating to a person
 
-Set `ESCALATION_PHONE` and pressing `0` puts the caller on a bridge and dials that number over PSTN instead:
+Set `ESCALATION_PHONE` and pressing `0` dials that number over PSTN, bridged to the caller the same way:
 
 ```csharp
-new CommandBuilder()
-    .Say("Connecting you now.")
-    .BridgeCall("bridge")
-    .Dial(phone, new DialOptions
-    {
-        CallName = "escalation",
-        OnAnswer = new CommandBuilder().BridgeCall("bridge"),
-        EndOnHangup = "origin",
-        EndOnFailure = "origin"
-    });
+c.Say("Connecting you now.").DialPhone(phone, new BridgeToOptions { LegName = "escalation" });
 ```
 
 `ESCALATION_PHONE` is trimmed before use; blank counts as unset. A value that doesn't look like an E.164 number (`+` followed by 6-15 digits) is treated as unset too, with one warning logged, rather than dialling something the platform would reject. With `ESCALATION_PHONE` unset, the menu never mentions `0` and there's no `0` branch to match — the call goes straight to the agent.
@@ -97,13 +81,13 @@ Sinch does not support SRTP on SIP trunking connections, which is why auto-confi
 
 The menu only exists when `ESCALATION_PHONE` is set — otherwise there's nothing behind `0` and the call skips straight to the agent instead of offering a menu with one option.
 
-`InputTimeout(5)`, `RepeatCount(2)` and `MaxLength(1)` give the caller five seconds to press a single digit, with two repeats before `OnFail` runs. Match keys are evaluated in the order they are written, first match wins, so a new option is one more `Match` in the chain — no second handler to keep in step.
+`InputTimeout(5)`, `RepeatCount(2)` and `MaxLength(1)` give the caller five seconds to press a single digit, with two repeats before `OnFail` runs. Options are evaluated in the order they are written, first match wins, so a new option is one more `AddOption` in the chain — no second handler to keep in step. `AddOption` is for a literal digit like these; reach for `Match` instead only for a genuine regular expression.
 
 Write numeric keys in ascending order. `matches` is a JSON object, and the Node runtime's `JSON.stringify` reorders integer-like keys ascending whatever order they were added in, so ascending keys are what make a menu mean the same thing in both runtimes.
 
 ## Webhooks
 
-`MyAgentWebhooksController` extends `AgentController` and exposes the two ElevenLabs webhooks. Register both in the ElevenLabs dashboard against the deployed function host. Neither route is authenticated by the runtime, so in production restrict them to ElevenLabs' egress addresses or verify the request signature before trusting the payload.
+`MyAgentWebhooksController` extends `AgentController` and exposes the two ElevenLabs webhooks. Register both in the ElevenLabs dashboard against the deployed function host. For the post-call webhook, open https://elevenlabs.io/app/developers/webhooks, add `https://<your-function-host>/webhook/elevenlabs/post-call`, then enable it and save. Neither route is authenticated by the runtime, so in production restrict them to ElevenLabs' egress addresses or verify the request signature before trusting the payload.
 
 `POST /webhook/elevenlabs/conversation-init` runs before the agent speaks. ElevenLabs sends the caller id, agent id and conversation id, and the response supplies the dynamic variables the agent prompt can reference as `{{variable_name}}`. The template returns `caller_id` and a `customer_name` of "valued customer"; replace that with a lookup:
 
@@ -121,7 +105,7 @@ return Ok(new ConversationInitResponse
 });
 ```
 
-`POST /webhook/elevenlabs/post-call` fires after the call with `webhook.Data` carrying the conversation id, `Metadata.CallDurationSecs`, `Status`, the `Transcript` turn list and `Analysis` (`CallSuccessful`, `TranscriptSummary`, `EvaluationCriteriaResults`). The template logs those; the insertion point for storing them is marked in `HandlePostCallWebhook`. To pull the same data on demand instead, call `ElevenLabs.GetConversationDetails(conversationId)`.
+`POST /webhook/elevenlabs/post-call` fires after the call with `webhook.Data` carrying the conversation id, `Metadata.CallDurationSecs`, `Status`, the `Transcript` turn list and `Analysis` (`CallSuccessful`, `TranscriptSummary`, `EvaluationCriteriaResults`). The template logs the id, duration, status, outcome and turn count, never the transcript text; the insertion point for storing them is marked in `HandlePostCallWebhook`. To pull the same data on demand instead, call `ElevenLabs.GetConversationDetails(conversationId)`.
 
 ## Running locally
 
@@ -145,7 +129,7 @@ curl -X POST http://localhost:3000/ \
   }'
 ```
 
-The response is a `commands` array holding an `answer` and a `menu`, with `"callName": "origin"` alongside it. The webhook endpoints are only reachable from ElevenLabs once the function is deployed, so update the two URLs in the dashboard to the deployed host after the first deploy.
+The response is a `commands` array holding an `answer` and a `menu`, with `"callName": "caller"` alongside it. The webhook endpoints are only reachable from ElevenLabs once the function is deployed, so update the two URLs in the dashboard to the deployed host after the first deploy.
 
 ## Reference
 

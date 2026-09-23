@@ -10,7 +10,7 @@
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "elevenlabs", "outbound", "lead-generation", "conversational-ai"],
   "difficulty": "intermediate",
-  "features": ["voice"],
+  "features": ["voice", "voice-v2"],
   "requirements": {
     "sinchServices": ["voice"]
   },
@@ -25,13 +25,6 @@
       "label": "Auto-configure ElevenLabs",
       "description": "Auto configure ElevenLabs integration on startup (strongly recommended: if disabled you must import SIP trunks into ElevenLabs manually)",
       "default": "true",
-      "advanced": true
-    },
-    "ELEVENLABS_PHONE_NUMBER_ID": {
-      "label": "ElevenLabs phone number ID",
-      "description": "ElevenLabs phone number ID, such as phnum_abc123. Auto-configuration writes it back on startup",
-      "link": { "url": "https://elevenlabs.io/docs/eleven-agents/phone-numbers/sip-trunking", "label": "Find your ElevenLabs SIP number" },
-      "required": false,
       "advanced": true
     },
     "ELEVENLABS_SIP_NUMBER": {
@@ -75,11 +68,6 @@
       "path": "/webhook/elevenlabs/post-call",
       "method": "POST",
       "description": "Receive post-call transcript and metadata from ElevenLabs"
-    },
-    {
-      "path": "/health",
-      "method": "GET",
-      "description": "Health check endpoint"
     }
   ]
 }

@@ -6,31 +6,29 @@
  * round trip; `manage` catches any input the platform does hand back.
  */
 
-import { commands, onCall } from '@sinch/functions-runtime';
+import { onCall, say } from '@sinch/functions-runtime/voice';
 
 const companyName = process.env.COMPANY_NAME || 'Your Company';
 
 export const voiceWebhook = onCall({
-  incoming: () =>
-    commands()
-      .answer()
-      .menu('main', (menu) =>
-        menu
-          .prompt(`Welcome to ${companyName}. Press 1 for yes, or press 2 for no.`)
-          .repeatPrompt('Please press 1 for yes, or 2 for no.')
-          .inputTimeout(5)
-          .repeatCount(2)
-          .maxLength(1)
-          .match('1', (c) => c.say('You pressed yes. Thank you, goodbye.').hangup())
-          .match('2', (c) => c.say('You pressed no. Thank you, goodbye.').hangup())
-          .onFail((c) => c.say('No input received. Goodbye.').hangup())
-      )
-      .build(),
+  incoming: (call, builder) =>
+    builder.answer().menu('main', {
+      prompt: `Welcome to ${companyName}. Press 1 for yes, or press 2 for no.`,
+      repeatPrompt: 'Please press 1 for yes, or 2 for no.',
+      inputTimeout: 5,
+      repeatCount: 2,
+      maxLength: 1,
+      options: {
+        '1': say('You pressed yes. Thank you, goodbye.').hangup(),
+        '2': say('You pressed no. Thank you, goodbye.').hangup(),
+      },
+      onFail: say('No input received. Goodbye.').hangup(),
+    }),
 
-  manage: () => commands().say('Sorry, I did not get that. Goodbye.').hangup().build(),
+  manage: (call, builder) => builder.say('Sorry, I did not get that. Goodbye.').hangup(),
 
-  completed: (event) => {
-    console.info(`Call ended: ${event.event}`, event.call);
+  completed: (call) => {
+    console.info(`Call ended: ${call.event}`, call);
   },
 });
 

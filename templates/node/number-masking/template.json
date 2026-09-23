@@ -10,7 +10,7 @@
   "category": "voice",
   "tags": ["masking", "voice", "voice-v2", "privacy", "routing", "session-management"],
   "difficulty": "intermediate",
-  "features": ["cache", "voice"],
+  "features": ["cache", "voice", "voice-v2"],
   "requirements": {
     "sinchServices": ["voice"]
   },
@@ -21,24 +21,17 @@
     },
     "SINCH_NUMBER": {
       "label": "Masking number",
-      "description": "The Sinch number used for masking calls",
+      "description": "The Sinch number used for masking calls, unless the request specifies one",
       "default": "+15558881234"
-    },
-    "DEFAULT_SESSION_DURATION_MINUTES": {
-      "label": "Default session duration (minutes)",
-      "description": "Default session duration in minutes",
-      "default": "240",
-      "advanced": true
-    },
-    "MAX_SESSION_DURATION_MINUTES": {
-      "label": "Max session duration (minutes)",
-      "description": "Maximum allowed session duration in minutes",
-      "default": "1440",
-      "advanced": true
     }
   },
   "secrets": {},
   "endpoints": [
+    {
+      "path": "/",
+      "method": "GET",
+      "description": "List active masking sessions"
+    },
     {
       "path": "/mask",
       "method": "POST",
@@ -48,11 +41,6 @@
       "path": "/deleteMask",
       "method": "DELETE",
       "description": "Delete an existing masking session"
-    },
-    {
-      "path": "/getMask",
-      "method": "GET",
-      "description": "Get session status and details"
     }
   ]
 }

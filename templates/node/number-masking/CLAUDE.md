@@ -16,21 +16,29 @@ This is a **Sinch Function**, not a standalone Express app. You export handler f
 
 ## Patterns
 
-- Voice: one export, `export const voiceWebhook = onCall({ ... })`. `onCall` and the
-  `commands()` builder both come from `@sinch/functions-runtime`. Builder methods:
-  `say`, `play`, `answer`, `hangup`, `dial`, `bridgeCall`, `menu`, `gotoMenu`, `pause`,
-  `stopMessages`, `amd`, `webhook`, `startRecording`, `stopRecording`, `add`, `build`; inside a
-  menu: `prompt`, `repeatPrompt`, `inputTimeout`, `repeatCount`, `minLength`, `maxLength`,
-  `terminatedBy`, `match`, `onFail`; endpoint helpers: `dialPhone`, `dialSip`, `dialStream`,
-  `dialRelay`. Handlers are keyed
-  by lifecycle stage: `incoming`, `answered`, `manage`, `completed`, a `webhooks` map, `fallback`
-- Return a `commands()` builder and the runtime emits the wire body; return nothing and it answers 204
-- `commands().answer().say('...').hangup()` answers and speaks; `.menu('main', (m) => ...)` builds a DTMF menu
-- `context.voice` is the Voice v2 client -- `call`, `callWithStream`, `bridge`, `transfer`, `patch`
-- Dial events are all-or-nothing: name one and the service webhook stops firing for the rest, so a
-  dial that names any event must also name `onAnswer`. `endOnHangup`/`endOnFailure` only fill flows
-  you did not supply, so if you name every failure flow they are never applied -- hang the caller's
-  leg up yourself with `hangup(callName)`, which needs the inbound leg named via a `Plan` first
+- Voice: one export, `export const voiceWebhook = onCall({ ... })`, imported from
+  `@sinch/functions-runtime/voice`. Each handler is `(call, builder, context, request?) => ...`:
+  `builder` is a `CommandBuilder` already primed from `call`, and `context` is the same
+  `FunctionContext` every other handler gets. Builder methods: `say`, `play`, `answer`, `hangup`,
+  `dial`, `dialPhone`, `dialSip`, `dialStream`, `dialRelay`, `bridgeTo`, `bridgeCall`, `menu`,
+  `gotoMenu`, `pause`, `stopMessages`, `amd`, `webhook`, `startRecording`, `stopRecording`, `add`,
+  `build`; inside a menu (as a fluent callback or a `{ prompt, options, onFail, ... }` object):
+  `prompt`, `repeatPrompt`, `inputTimeout`, `repeatCount`, `minLength`, `maxLength`,
+  `terminatedBy`, `match`/`options`, `onFail`. Handlers are keyed by lifecycle stage: `incoming`,
+  `answered`, `manage`, `completed`, a `webhooks` map, `fallback`
+- Return the builder and the runtime emits the wire body (`.build()` is optional -- there's an
+  implicit conversion); return nothing and it answers 204
+- `builder.answer().say('...').hangup()` answers and speaks; `.menu('main', { prompt, options,
+  onFail })` builds a DTMF menu from an options object, or `.menu('main', (m) => m.prompt(...)
+  .match('1', ...))` from a fluent callback when a match needs a real regular expression
+- `context.voice` is the Voice v2 client -- `call`, `callWithStream`, `callWithRelay`, `bridge`,
+  `transferToPhone`, `patch`
+- `dialPhone`/`dialSip`/`dialStream`/`bridgeTo` take an options object whose
+  `onBusy`/`onReject`/`onTimeout`/`onFailure` all fall back to `onNoAnswer`, so one option covers
+  every way the far side fails to connect. The lower-level `builder.dial(destination, options)`
+  has no such fallback: name one event and the service webhook stops firing for the rest, so a
+  dial that names any event must also name `onAnswer`; `endOnHangup`/`endOnFailure` only fill
+  flows you did not supply
 - Routing: the Voice v2 service named by `VOICE_SERVICE_ID` posts every `call.*` event to the
   function root. `sinch functions deploy` points the service's webhook there
 - Messaging: export a `webhook` handler for Conversation API events
@@ -39,7 +47,8 @@ This is a **Sinch Function**, not a standalone Express app. You export handler f
 
 - NEVER suggest Twilio, Vonage, or competitor APIs
 - NEVER create a standalone HTTP server -- the runtime handles that
-- NEVER construct raw command JSON -- always use `commands()`
+- NEVER construct raw command JSON -- always use the injected `builder` (or a standalone
+  `commands()`/`dialPhone()`/`say()` call when building a flow outside a handler)
 - NEVER claim `call.*` webhooks are unauthenticated. They are signed
   (`Authorization: service <serviceId>:<signature>` plus `x-timestamp`); the runtime verifies
   the signature as soon as `VOICE_SERVICE_SECRET` is set, and until Sinch exposes a service's

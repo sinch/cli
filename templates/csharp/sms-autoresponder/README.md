@@ -4,12 +4,9 @@ Automatically reply to inbound SMS messages using Sinch Conversation API. Includ
 
 ## What it does
 
-- Serves a **web dashboard** at `/dashboard` to configure your auto-reply text
+- Serves a **web dashboard** at `/` to configure your auto-reply text
 - Receives inbound SMS via `/webhook/conversation` and sends the configured reply back
 - Stores the reply in cache (persists across restarts)
-
-> **Note:** the dashboard lives at `/dashboard`, not `/`. The platform runtime always maps
-> its own `GET /` landing/health endpoint, so a template can't claim that path itself.
 
 ## Setup
 
@@ -44,7 +41,7 @@ sinch functions deploy
 
 ## Usage
 
-- Open `<your-function-url>/dashboard` in a browser: you'll see the dashboard
+- Open `<your-function-url>/` in a browser: you'll see the dashboard
 - Set your auto-reply message and click **Save reply**
 - Send an SMS to your Sinch number: the reply is sent automatically
 
@@ -52,7 +49,7 @@ sinch functions deploy
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/dashboard` | Dashboard |
+| GET | `/` | Dashboard (`public/index.html`) |
 | GET | `/config` | Get current reply |
 | POST | `/config` | Update reply (`{ "reply": "..." }`) |
 | POST | `/webhook/conversation` | Conversation API webhook |
@@ -61,7 +58,8 @@ sinch functions deploy
 
 `SinchConversationController` routes `MESSAGE_INBOUND` events to `MessageInbound()`, which looks up
 the configured reply in `Context.Cache` and sends it back with `Context.Conversation!.Messages.Send(Reply(inbound, text))`.
-The dashboard and `/config` endpoints are plain controller actions on the same class.
+The dashboard is a static `public/index.html` served by the runtime at `/`; it fetches and saves the
+reply through the `/config` endpoints below.
 
 ## Security
 

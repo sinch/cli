@@ -3,14 +3,14 @@
   "displayName": "Realtime Voice: Google Gemini",
   "description": "Talk to a Gemini Live voice agent with native audio and tool calling built in.",
   "overview": {
-    "does": "Someone calls your number and talks directly with a Gemini-powered voice agent that can check availability, take orders, book tables, and escalate to a human. Gemini takes audio in and sends audio out with no text step, and stops talking the moment the caller interrupts.",
+    "does": "Someone calls your number and talks directly with a Gemini-powered voice agent that can check availability, book a table, and transfer to a human on request. Gemini takes audio in and sends audio out with no text step, and stops talking the moment the caller interrupts.",
     "needs": "A Google AI Studio account and API key with Gemini Live access."
   },
   "runtime": "node",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "google", "gemini", "realtime", "benchmark"],
   "difficulty": "intermediate",
-  "features": ["voice"],
+  "features": ["voice", "voice-v2", "storage"],
   "requirements": {
     "sinchServices": ["voice"],
     "externalServices": ["google"]
@@ -21,37 +21,10 @@
       "description": "Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function.",
       "required": true
     },
-    "BUSINESS_NAME": {
-      "label": "Business name",
-      "description": "Your business name, used in greetings and spoken responses",
-      "required": true
-    },
-    "AGENT_NAME": {
-      "label": "Agent name",
-      "description": "Name for the AI agent (e.g. Mav, Alex, Sam)",
-      "required": true
-    },
-    "TIMEZONE": {
-      "label": "Timezone",
-      "description": "Timezone for date/time calculations (IANA format, e.g. America/Los_Angeles)",
-      "default": "America/Los_Angeles",
-      "advanced": true
-    },
-    "ESCALATION_PHONE": {
-      "label": "Escalation phone number",
-      "description": "Phone number to transfer calls to when a caller requests a human (e.g. +15551234567)",
-      "required": false
-    },
-    "GEMINI_MODEL": {
-      "label": "Gemini model",
-      "description": "Gemini Live model ID",
-      "default": "gemini-3.1-flash-live-preview",
-      "advanced": true
-    },
-    "GEMINI_VOICE": {
-      "label": "Voice",
-      "description": "Gemini voice (Kore, Charon, Sulafat, Achird, Puck, Aoede, etc.)",
-      "default": "Kore",
+    "TRANSFER_TO": {
+      "label": "Transfer number",
+      "description": "Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers.",
+      "required": false,
       "advanced": true
     }
   },
@@ -68,6 +41,16 @@
       "path": "/voiceWebhook",
       "method": "POST",
       "description": "Voice API v2 call lifecycle. `call.incoming` answers the caller and dials a STREAM leg to /stream, the WebSocket that carries the audio"
+    },
+    {
+      "path": "/stream",
+      "method": "WEBSOCKET",
+      "description": "Audio leg bridged to the caller — carries PCM16 audio between Sinch and the Gemini Live session"
+    },
+    {
+      "path": "/conversations",
+      "method": "GET",
+      "description": "Last 20 saved call transcripts. Protected by Basic Auth (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
     }
   ]
 }

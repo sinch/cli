@@ -1,42 +1,22 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using SinchFunctions.Runtime;
-using SinchFunctions.Utils;
+using SinchFunctions.AI.Relay;
 
 namespace SinchFunctions
 {
-    /// <summary>
-    /// Maps <c>/relay</c> onto <see cref="RelayHandler"/>.
-    ///
-    /// This runtime has no WebSocket controller helper yet — <c>SinchFunction.cs</c> only calls
-    /// <c>UseWebSockets()</c> so raw upgrades are possible — so a voice-relay function maps its
-    /// own endpoint here via <c>SinchWebApplication.Use</c> until the runtime grows a proper
-    /// helper (mirroring <c>runtime.onWebSocket</c> on the Node side). Copied from
-    /// <c>voice-relay-agent</c> verbatim.
-    /// </summary>
+    /// <summary>Registers <see cref="RelayHandler"/> as the function's Voice Relay handler.</summary>
     public class FunctionInit : ISinchFunctionInit
     {
-        public void ConfigureApp(SinchWebApplication app)
+        public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
         {
-            var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("voice-relay-echo.relay");
+            services.AddSingleton<TranscriptStore>();
 
-            app.Use(async (context, next) =>
+            services.AddVoiceRelay<RelayHandler>(options =>
             {
-                if (context.Request.Path == "/relay")
-                {
-                    if (!context.WebSockets.IsWebSocketRequest)
-                    {
-                        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                        return;
-                    }
+                options.Voice = configuration["TTS_VOICE"];
+                options.Language = configuration["STT_LANGUAGE"];
+                options.Interruptions = true;
 
-                    var socket = await context.WebSockets.AcceptWebSocketAsync();
-                    await RelayHandler.HandleAsync(socket, app.Configuration, logger);
-                    return;
-                }
-
-                await next();
+                var companyName = configuration["COMPANY_NAME"] ?? "Your Company";
+                options.Greeting = configuration["GREETING"] ?? $"Hello! Thanks for calling {companyName}.";
             });
         }
     }

@@ -25,9 +25,9 @@
   "secrets": {},
   "endpoints": [
     {
-      "path": "/dashboard",
+      "path": "/",
       "method": "GET",
-      "description": "Dashboard: view and update the auto-reply message"
+      "description": "Auto-reply dashboard (auto-served from public/index.html)"
     },
     {
       "path": "/config",

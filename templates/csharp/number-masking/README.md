@@ -4,11 +4,11 @@ Two parties call the same Sinch number and reach each other. Neither sees the ot
 
 A session maps each party's number to the number it should be connected to. Sessions live in `Context.Cache` with a TTL. REST endpoints create, read and delete them; the `call.incoming` handler looks one up and bridges the call.
 
-This template is written against **Voice API v2**. Sinch delivers `call.*` events to `POST /`, and `SinchVoiceController` routes them to the handlers declared in `Handlers`.
+This template is written against **Voice API v2**. Sinch delivers `call.*` events to `POST /`, and `SinchVoiceController` routes them to `OnIncomingAsync`/`OnCompleted`.
 
 ## Endpoints
 
-The REST endpoints carry `[Authorize]`, so callers authenticate with the project API key and secret over HTTP Basic Auth. The voice webhook is not protected that way; Sinch signs it with the voice service secret and the runtime verifies the signature itself.
+The REST endpoints carry `[Authorize]`, so callers authenticate over HTTP Basic Auth with either the project's access key pair (`PROJECT_ID_API_KEY` / `PROJECT_ID_API_SECRET`) or an `ADMIN_USER` / `ADMIN_PASSWORD` pair set for this function. The runtime fails closed: with neither pair configured, every `[Authorize]` request is rejected, deployed or local. The voice webhook is not protected that way; Sinch signs it with the voice service secret and the runtime verifies the signature itself.
 
 ### POST /v1/mask
 
@@ -70,7 +70,7 @@ Anything else answers `204`.
 
 The session id is built from `call.from` and `call.to` the same way `POST /v1/mask` builds it, stripping `+` from both. E.164 and bare-digit forms of the same number therefore resolve to the same session. Both are endpoint objects rather than bare strings, so the number is read from `phone.number`.
 
-The commands `call.incoming` answers with:
+`builder.Answer().DialPhone(session.ConnectTo, ...)` answers with:
 
 ```json
 {
@@ -85,26 +85,26 @@ The commands `call.incoming` answers with:
       "maxCallDurationSeconds": 3600,
       "events": {
         "onAnswer": [{ "command": "bridgeCall", "bridgeName": "bridge" }],
-        "onBusy": [{ "command": "hangup", "callName": "origin" }],
-        "onReject": [{ "command": "hangup", "callName": "origin" }],
-        "onTimeout": [{ "command": "hangup", "callName": "origin" }],
-        "onHangup": [{ "command": "hangup", "callName": "origin" }],
-        "onFailure": [{ "command": "hangup", "callName": "origin" }]
+        "onBusy": [{ "command": "hangup", "callName": "caller" }],
+        "onReject": [{ "command": "hangup", "callName": "caller" }],
+        "onTimeout": [{ "command": "hangup", "callName": "caller" }],
+        "onHangup": [{ "command": "hangup", "callName": "caller" }],
+        "onFailure": [{ "command": "hangup", "callName": "caller" }]
       }
     }
   ],
-  "callName": "origin",
+  "callName": "caller",
   "events": {
     "onHangup": [{ "command": "hangup", "callName": "destination" }]
   }
 }
 ```
 
-The inbound leg is named `origin` and joins the bridge immediately; the dialled leg is named `destination` and joins the same bridge once it answers. The dial's `EndOnHangup` and `EndOnFailure` both name `origin`, so the caller is never left on a bridge with nothing on the other side — whether the far party hangs up or never picks up at all. That is why all six outcomes appear in the emitted body: naming any one of them detaches the service webhook from all of them, so the builder fills the rest in rather than leaving them handled by nothing.
+The inbound leg is named `caller` and joins the bridge immediately; the dialled leg is named `destination` and joins the same bridge once it answers. `DialPhone` sets the dial's `EndOnHangup`/`EndOnFailure` to `caller`, so the caller is never left on a bridge with nothing on the other side — whether the far party hangs up or never picks up at all. That is why all six outcomes appear in the emitted body: naming any one of them detaches the service webhook from all of them, so the builder fills the rest in rather than leaving them handled by nothing.
 
-Teardown runs both ways. The dial's events cover the destination dropping; the call-level `events.onHangup`, set from `Plan.OnHangup`, covers the caller dropping first and hangs the destination up with it. Leave it out and a caller who hangs up first strands the far party on a live, billed leg until `maxCallDurationSeconds`. It only exists on webhook responses — on a `POST /calls` body the equivalent is the dial's own `onHangup`.
+Teardown runs both ways. The dial's events cover the destination dropping; the call-level `events.onHangup`, which `DialPhone` sets on the returned flow, covers the caller dropping first and hangs the destination up with it. Leave it out and a caller who hangs up first strands the far party on a live, billed leg until `maxCallDurationSeconds`.
 
-`from` is the number the caller dialled, which is what makes this masking: the far party sees the Sinch number, not the caller.
+`from` is the number the caller dialled — `DialPhone` defaults it to the dialled Sinch number for a phone destination, which is what makes this masking: the far party sees the Sinch number, not the caller.
 
 ## Configuration
 
@@ -113,6 +113,7 @@ Teardown runs both ways. The dial's events cover the destination dropping; the c
 | `SINCH_NUMBER` | `+15558881234` | The Sinch number used for masking calls |
 | `MAX_SESSION_DURATION_MINUTES` | `1440` | Maximum allowed session duration in minutes |
 | `VOICE_SERVICE_ID` | — | Voice API v2 service that delivers `call.*` webhooks to this function |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | — | Basic Auth pair accepted by `[Authorize]`, alongside the project's own access key pair |
 
 `VERBOSE=true` turns on per-call routing logs. `Function.cs` reads it directly; it is not declared in `template.json`.
 
@@ -144,6 +145,14 @@ sequenceDiagram
 
 ## Local testing
 
+Set local admin credentials, since the `[Authorize]` endpoints reject every request without a
+configured credential pair:
+
+```bash
+dotnet user-secrets set "ADMIN_USER" "admin"
+dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+```
+
 Run the function:
 
 ```bash
@@ -154,6 +163,7 @@ Create a session:
 
 ```bash
 curl -X POST http://localhost:3000/v1/mask \
+  -u admin:local-dev-password \
   -H "Content-Type: application/json" \
   -d '{"numberA": "15551111111", "numberB": "15552222222"}'
 ```
@@ -173,7 +183,7 @@ curl -X POST http://localhost:3000/ \
   }'
 ```
 
-Auth is bypassed locally while `PROJECT_ID_API_KEY` is unset. `test.http` holds the full set of requests.
+`test.http` holds the full set of requests, using the same `ADMIN_USER`/`ADMIN_PASSWORD` pair set above.
 
 ## Deployment
 

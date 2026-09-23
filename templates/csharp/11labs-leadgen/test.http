@@ -14,10 +14,7 @@
 ### OUTBOUND CALL APIs
 ### ======================================
 
-### 1. Health Check - Verify function is running and configured
-GET {{baseUrl}}/health
-
-### 2. Make Outbound Call - Basic Example
+### 1. Make Outbound Call - Basic Example
 ### Sinch dials the customer; the ElevenLabs agent joins the bridge once they answer
 POST {{baseUrl}}/call/make
 Authorization: Basic {{callApiBasic}}
@@ -32,7 +29,7 @@ Content-Type: application/json
   }
 }
 
-### 3. Make Outbound Call - Lead Generation Example
+### 2. Make Outbound Call - Lead Generation Example
 ### Call a lead with personalized information
 POST {{baseUrl}}/call/make
 Authorization: Basic {{callApiBasic}}
@@ -48,7 +45,7 @@ Content-Type: application/json
   }
 }
 
-### 4. Make Outbound Call - Appointment Reminder
+### 3. Make Outbound Call - Appointment Reminder
 POST {{baseUrl}}/call/make
 Authorization: Basic {{callApiBasic}}
 Content-Type: application/json
@@ -64,7 +61,7 @@ Content-Type: application/json
   }
 }
 
-### 5. Make Outbound Call - Minimal (no variables)
+### 4. Make Outbound Call - Minimal (no variables)
 POST {{baseUrl}}/call/make
 Authorization: Basic {{callApiBasic}}
 Content-Type: application/json
@@ -73,7 +70,7 @@ Content-Type: application/json
   "phoneNumber": "{{testPhoneNumber}}"
 }
 
-### 6. Make Outbound Call - Error Test (missing phone number)
+### 5. Make Outbound Call - Error Test (missing phone number)
 POST {{baseUrl}}/call/make
 Authorization: Basic {{callApiBasic}}
 Content-Type: application/json
@@ -84,7 +81,7 @@ Content-Type: application/json
   }
 }
 
-### 7. Make Outbound Call - Error Test (line break in a variable)
+### 6. Make Outbound Call - Error Test (line break in a variable)
 ### Variables become SIP headers, so a line break would be header injection
 POST {{baseUrl}}/call/make
 Authorization: Basic {{callApiBasic}}
@@ -97,7 +94,7 @@ Content-Type: application/json
   }
 }
 
-### 8. Make Outbound Call - Error Test (no credentials)
+### 7. Make Outbound Call - Error Test (no credentials)
 POST {{baseUrl}}/call/make
 Content-Type: application/json
 
@@ -108,10 +105,12 @@ Content-Type: application/json
 ### ======================================
 ### VOICE v2 CALL EVENTS
 ### ======================================
-### Voice v2 delivers call.* events to the function root, not to /ice or /dice.
+### Voice v2 delivers call.* events to the function root. These only fire for a caller
+### ringing the campaign number back - an outbound call placed by POST /call/make names
+### its own OnAnswer inline, so the service webhook never sees call.answered for it.
 
-### 9. call.incoming - somebody rings the campaign number back
-### Answers, names the inbound leg "origin" and dials the ElevenLabs agent into bridge "bridge"
+### 8. call.incoming - somebody rings the campaign number back
+### Answers and dials the ElevenLabs agent in with DialAgent
 POST {{baseUrl}}/
 Content-Type: application/json
 
@@ -132,8 +131,7 @@ Content-Type: application/json
   }
 }
 
-### 10. call.answered - the customer picked up an outbound call
-### POST /call/make already carries the bridge inline, so nothing is left to do here
+### 9. call.answered - not fired for our own outbound calls, exercises the default 204
 POST {{baseUrl}}/
 Content-Type: application/json
 
@@ -154,7 +152,7 @@ Content-Type: application/json
   }
 }
 
-### 11. call.hangup - the call ended
+### 10. call.hangup - the call ended
 ### No commands to run, so the function answers 204
 POST {{baseUrl}}/
 Content-Type: application/json
@@ -180,7 +178,7 @@ Content-Type: application/json
 ### ELEVENLABS WEBHOOKS (Simulated)
 ### ======================================
 
-### 12. Test Post-Call Webhook - Success
+### 11. Test Post-Call Webhook - Success
 ### Simulates ElevenLabs sending post-call data
 POST {{baseUrl}}/webhook/elevenlabs/post-call
 Content-Type: application/json
@@ -218,7 +216,7 @@ Content-Type: application/json
   }
 }
 
-### 13. Test Post-Call Webhook - No Answer
+### 12. Test Post-Call Webhook - No Answer
 POST {{baseUrl}}/webhook/elevenlabs/post-call
 Content-Type: application/json
 
@@ -245,15 +243,14 @@ Content-Type: application/json
 ### ======================================
 ### Expected Test Results:
 ### ======================================
-### 1. Health Check -> 200 with status and configuration
-### 2-5. Make Call -> 200 with sessionId, or 500 until a number is imported into ElevenLabs
-### 6. Missing phone number -> 400 with error message
-### 7. Line break in a variable -> 400, the call is never placed
-### 8. No credentials -> 401 with WWW-Authenticate: Basic
-### 9. call.incoming -> 200 with commands: answer, bridgeCall, dial
-### 10. call.answered -> 204, no body
-### 11. call.hangup -> 204, no body
-### 12-13. Post-Call webhooks -> 200, logs transcript and status
+### 1-4. Make Call -> 200 with sessionId, or 500 until a number is imported into ElevenLabs
+### 5. Missing phone number -> 400 with error message
+### 6. Line break in a variable -> 400, the call is never placed
+### 7. No credentials -> 401 with WWW-Authenticate: Basic
+### 8. call.incoming -> 200 with commands: answer, bridgeCall, dial
+### 9. call.answered -> 204, no body
+### 10. call.hangup -> 204, no body
+### 11-12. Post-Call webhooks -> 200, logs transcript metadata only, never message text
 
 ### ======================================
 ### Usage Notes:

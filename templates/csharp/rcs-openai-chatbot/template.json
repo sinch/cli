@@ -1,0 +1,72 @@
+{
+  "name": "rcs-openai-chatbot",
+  "displayName": "RCS AI Chatbot (OpenAI)",
+  "description": "Send RCS appointment reminders and reply to messages with an OpenAI assistant.",
+  "overview": {
+    "does": "You send an appointment reminder from the built-in dashboard, delivered over RCS with SMS as a fallback. If the customer replies, an OpenAI-powered assistant answers them automatically, and the conversation continues naturally while the cached response ID lives (24 hours), since the function only ever caches the last response ID rather than storing a transcript.",
+    "needs": "An OpenAI account with API access, and a Conversation API app with RCS and/or SMS channels configured."
+  },
+  "runtime": "csharp",
+  "category": "messaging",
+  "tags": ["conversation-api", "rcs", "sms", "openai", "chatbot", "ai"],
+  "difficulty": "intermediate",
+  "features": ["cache", "conversation", "assets"],
+  "requirements": {
+    "sinchServices": ["conversation"],
+    "externalServices": ["openai"]
+  },
+  "variables": {
+    "CONVERSATION_APP_ID": {
+      "label": "Conversation API app ID",
+      "description": "Sinch Conversation API App ID (from Dashboard)",
+      "link": { "url": "https://dashboard.sinch.com", "label": "Get it in the Sinch Dashboard" },
+      "required": true
+    },
+    "OPENAI_MODEL": {
+      "label": "OpenAI model",
+      "description": "OpenAI model to use for responses",
+      "default": "gpt-4o-mini",
+      "advanced": true
+    },
+    "SYSTEM_PROMPT": {
+      "label": "System prompt",
+      "description": "System prompt for AI personality",
+      "default": "You are a helpful assistant. Be concise and friendly."
+    },
+    "FROM_NUMBER": {
+      "label": "SMS sender number",
+      "description": "Your SMS sender number in E.164 format (used only when a message falls back to SMS)",
+      "required": false
+    }
+  },
+  "secrets": {
+    "OPENAI_API_KEY": {
+      "label": "OpenAI API key",
+      "description": "Your OpenAI API key",
+      "link": { "url": "https://platform.openai.com", "label": "Get your OpenAI API key" },
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/",
+      "method": "GET",
+      "description": "Appointment reminder dashboard (auto-served from public/index.html)"
+    },
+    {
+      "path": "/contacts",
+      "method": "GET",
+      "description": "Return contact list from assets/contacts.csv as JSON"
+    },
+    {
+      "path": "/sendReminder",
+      "method": "POST",
+      "description": "Send an RCS appointment reminder to a contact, falling back to SMS"
+    },
+    {
+      "path": "/webhook/conversation",
+      "method": "POST",
+      "description": "Conversation API webhook: inbound messages replied to by the AI chatbot"
+    }
+  ]
+}

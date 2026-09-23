@@ -15,12 +15,6 @@
     "sinchServices": ["conversation"]
   },
   "variables": {
-    "LANDING_PAGE_ENABLED": {
-      "label": "Show landing page",
-      "description": "Show Sinch landing page at / (set to false to serve your own home endpoint)",
-      "default": "false",
-      "advanced": true
-    },
     "CONVERSATION_APP_ID": {
       "label": "Conversation API app ID",
       "description": "Sinch Conversation API App ID (from Dashboard)",
@@ -33,7 +27,7 @@
     {
       "path": "/",
       "method": "GET",
-      "description": "Dashboard: view and update the auto-reply message"
+      "description": "Dashboard: view and update the auto-reply message (auto-served from public/index.html)"
     },
     {
       "path": "/config",

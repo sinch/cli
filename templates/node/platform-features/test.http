@@ -4,10 +4,7 @@
 @host = http://localhost:3000
 @contentType = application/json
 
-### 1. Health check — verify all persistence layers
-GET {{host}}/health
-
-### 2. Create a note
+### 1. Create a note
 POST {{host}}/notes
 Content-Type: {{contentType}}
 
@@ -16,7 +13,7 @@ Content-Type: {{contentType}}
   "content": "Discuss Q2 roadmap with the team on Friday"
 }
 
-### 3. Create another note
+### 2. Create another note
 POST {{host}}/notes
 Content-Type: {{contentType}}
 
@@ -25,17 +22,17 @@ Content-Type: {{contentType}}
   "content": "Milk, eggs, bread, coffee beans"
 }
 
-### 4. Get a note (should come from cache)
+### 3. Get a note (should come from cache)
 GET {{host}}/notes?key=meeting
 
-### 5. List all stored notes
+### 4. List all stored notes
 GET {{host}}/list
 
-### 6. View read/write stats from SQLite
+### 5. View read/write stats from SQLite
 GET {{host}}/stats
 
-### 7. Get a non-existent note (should return 404)
+### 6. Get a non-existent note (should return 404)
 GET {{host}}/notes?key=nonexistent
 
-### 8. Missing key parameter (should return 400)
+### 7. Missing key parameter (should return 400)
 GET {{host}}/notes

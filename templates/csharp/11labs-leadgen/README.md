@@ -2,7 +2,7 @@
 
 Outbound calls in which an ElevenLabs conversational AI agent speaks to whoever answers. Your code decides who to call and supplies the facts the agent should know; ElevenLabs runs the conversation and posts back a transcript when the call ends. It suits lead qualification, appointment reminders, surveys and delivery updates.
 
-The template is built on Voice API v2. `POST /call/make` places the call through `Context.Voice`: Sinch dials the customer first, and only once they answer does it dial a second leg by SIP into ElevenLabs and bridge the two together. A number nobody picks up therefore costs nothing on the ElevenLabs side. `Voice.cs` handles the `call.*` events: `call.incoming` answers a caller who rings the campaign number back and bridges them to the same agent, and `call.hangup`/`call.failed` close the call out.
+The template is built on Voice API v2. `POST /call/make` places the call with `Context.Voice.CallAsync`: Sinch dials the customer first, and only on `OnAnswer` does it dial a second leg into ElevenLabs with `DialAgent` and bridge the two together. A number nobody picks up therefore costs nothing on the ElevenLabs side. `Voice.cs` handles the `call.*` events for the campaign number itself: `OnIncoming` answers a caller who rings it back and bridges them to the same agent with `DialAgent`, and `OnCompleted` (`call.hangup`/`call.failed`) just logs the outcome.
 
 With `ELEVENLABS_AUTO_CONFIGURE` left at `true` the function imports the SIP trunk and the number into ElevenLabs on startup, so there is no phone number to configure by hand.
 
@@ -12,7 +12,6 @@ With `ELEVENLABS_AUTO_CONFIGURE` left at `true` the function imports the SIP tru
 |-----|------|----------|-------------|
 | `ELEVENLABS_AGENT_ID` | variable | yes | Agent ID, found under Conversational AI, Your Agent, Settings |
 | `ELEVENLABS_AUTO_CONFIGURE` | variable | no, defaults to `true` | Configures the ElevenLabs integration on startup. Set it to `false` only if you import SIP trunks into ElevenLabs yourself |
-| `ELEVENLABS_PHONE_NUMBER_ID` | variable | no | ElevenLabs phone number ID such as `phnum_abc123`. Auto-configuration writes it back on startup |
 | `ELEVENLABS_SIP_NUMBER` | variable | only with auto-configuration off | The number you imported into ElevenLabs, in E.164. It is the SIP user part ElevenLabs routes on, and the caller ID outbound calls present |
 | `VOICE_SERVICE_ID` | variable | no | Voice v2 service that owns the calls. Set it and a correctly signed `call.*` webhook from any other service is refused |
 | `ELEVENLABS_API_KEY` | secret | yes | ElevenLabs API key from elevenlabs.io, starts with `sk_` |
@@ -64,7 +63,7 @@ Missing or wrong credentials return 401. A missing phone number returns 400, and
 
 ### POST /webhook/elevenlabs/post-call
 
-Receives the transcript, metadata and analysis once a call completes. The handler logs the conversation ID, duration, status, turn count and AI summary, and carries commented examples for persisting the record and reading `DataCollectionResults` and `EvaluationCriteriaResults`.
+Receives the transcript, metadata and analysis once a call completes. The handler logs the conversation ID, duration, status, and turn count, never the transcript text or the AI summary, and carries commented examples for persisting the record and reading `DataCollectionResults` and `EvaluationCriteriaResults`.
 
 Register the URL under Agent Settings, Webhooks in ElevenLabs and enable post-call events:
 
@@ -72,13 +71,9 @@ Register the URL under Agent Settings, Webhooks in ElevenLabs and enable post-ca
 https://<function-name>.fn-<environment>.sinch.com/webhook/elevenlabs/post-call
 ```
 
-### GET /health
-
-Returns `status`, a `configured` flag and a UTC timestamp. `configured` is true once an agent ID is set and a number has been imported into ElevenLabs.
-
 ### Voice v2 events
 
-Voice v2 delivers `call.*` events to the function root, not to `/ice` or `/dice`. `call.incoming` is answered with an `answer`, `bridgeCall` and `dial` plan; `call.hangup` and `call.failed` are logged and answered 204. The legacy `/ice` endpoint is still present because the base controller requires it, and does nothing.
+Voice v2 delivers `call.*` events to the function root, not to `/ice` or `/dice`. These only fire for someone ringing the campaign number back: `OnIncoming` answers with `DialAgent`, and `OnCompleted` (`call.hangup`/`call.failed`) just logs the outcome. An outbound call from `/call/make` names its own `OnAnswer` inline, so the platform never falls back to the service webhook for it.
 
 ## Personalizing the conversation
 

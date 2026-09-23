@@ -18,7 +18,6 @@ A note-taking API that uses all three persistence layers Sinch Functions gives y
 | GET | `/notes?key=name` | Read a note (cache-first, storage fallback) |
 | GET | `/list` | List all note keys from storage |
 | GET | `/stats` | Read/write counts from SQLite |
-| GET | `/health` | Verify all three persistence layers |
 
 ## How it works
 

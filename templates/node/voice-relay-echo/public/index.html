@@ -15,7 +15,6 @@
     .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); overflow: hidden; margin-bottom: 20px; }
     .card-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #faf8ff; border-bottom: 1px solid #eee; }
     .card-header .call-id { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 12px; color: #333; }
-    .card-header .avg-latency { font-size: 12px; font-weight: 600; color: #4a5cff; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 8px 14px; border-bottom: 1px solid #eee; }
     th { background: #fff; color: #555; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -25,7 +24,6 @@
     .badge.caller { background: #eef2ff; color: #4a5cff; }
     .badge.function { background: #e6f9ee; color: #1a9c56; }
     .mono { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 12px; color: #555; }
-    .latency { text-align: right; color: #888; }
   </style>
 </head>
 <body>
@@ -56,11 +54,10 @@
             <div class="card">
               <div class="card-header">
                 <span class="call-id">${esc(c.callId)}</span>
-                <span class="avg-latency">${c.avgLatencyMs != null ? `Avg latency: ${esc(c.avgLatencyMs)} ms` : 'Avg latency: —'}</span>
               </div>
               <table>
                 <thead>
-                  <tr><th>Time</th><th>Direction</th><th>Text</th><th>Latency</th></tr>
+                  <tr><th>Time</th><th>Direction</th><th>Text</th></tr>
                 </thead>
                 <tbody>
                   ${c.lines.map((l) => `
@@ -68,7 +65,6 @@
                       <td class="mono">${esc(new Date(l.timestamp).toLocaleTimeString())}</td>
                       <td><span class="badge ${esc(l.direction)}">${esc(l.direction)}</span></td>
                       <td>${esc(l.text)}</td>
-                      <td class="latency">${l.latencyMs != null ? `${esc(l.latencyMs)} ms` : '—'}</td>
                     </tr>
                   `).join('')}
                 </tbody>

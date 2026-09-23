@@ -8,14 +8,16 @@ Outbound messages go over RCS first and fall back to SMS automatically. Conversa
 kept server-side by the OpenAI Responses API for 30 days, so the function stores no transcript: it
 caches only the last response ID per contact, in `context.cache` with a 24h TTL.
 
+`/`, `/sendReminder`, and `/contacts` are protected by HTTP Basic Auth against your project API key
+and secret; `/webhook/conversation` is not — the Conversation API signs those events and the
+runtime verifies that signature itself.
+
 ## Endpoints
 
 ### GET /
 
 Serves the appointment reminder dashboard from `public/index.html`. The page loads the contact list
-from `/contacts` and posts to `/sendReminder` when you click Send Reminder. The runtime serves this
-file at `/` only while `LANDING_PAGE_ENABLED` is `false`, which is this template's default. Set it
-to `true` and the built-in Sinch landing page takes over `/` instead.
+from `/contacts` and posts to `/sendReminder` when you click Send Reminder.
 
 ### GET /contacts
 
@@ -55,7 +57,6 @@ Conversation API does not retry.
 | `OPENAI_API_KEY` | Your OpenAI API key | Yes (secret) |
 | `OPENAI_MODEL` | OpenAI model to use for responses | No (default `gpt-4o-mini`) |
 | `SYSTEM_PROMPT` | System prompt for AI personality | No (default: "You are a helpful assistant. Be concise and friendly.") |
-| `LANDING_PAGE_ENABLED` | Show Sinch landing page at `/` (set to false to serve your own home endpoint) | No (default `false`, which serves the dashboard) |
 
 ## Webhook setup
 

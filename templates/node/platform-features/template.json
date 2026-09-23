@@ -36,11 +36,6 @@
       "path": "/stats",
       "method": "GET",
       "description": "Read operation counts from SQLite"
-    },
-    {
-      "path": "/health",
-      "method": "GET",
-      "description": "Verify all three persistence layers"
     }
   ]
 }

@@ -1,84 +1,29 @@
-using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
-using SinchFunctions.Models;
-using SinchFunctions.Utils;
-using SinchFunctions.Voice.V2;
 
 namespace SinchFunctions
 {
-    /// <summary>
-    /// Track Call Status — the Functions port of the Voice API v2 "Track Call Status" tutorial.
-    ///
-    /// Webhooks are the recommended way to track a call in real time: every call.* event the
-    /// platform delivers to the function root is written to a call_events row, so GET /calls,
-    /// GET /calls/{callId} and GET /events serve the tutorial's polling fallback from our own
-    /// table instead of calling the Voice API back.
-    /// </summary>
-    public class FunctionController : SinchVoiceController
+    /// <summary>Logs every Voice API v2 call event to SQLite and serves it back through a small polling API and a live dashboard.</summary>
+    public class FunctionController(FunctionContext context, IConfiguration configuration, ILogger<FunctionController> logger)
+        : SinchVoiceController(context, configuration, logger)
     {
-        public FunctionController(FunctionContext context, IConfiguration configuration, ILogger<FunctionController> logger)
-            : base(context, configuration, logger)
-        {
-        }
-
         private string GreetingText => Configuration["GREETING_TEXT"]
             ?? "Thank you for calling. This call is being tracked. Goodbye.";
 
-        protected override CallHandlers Handlers => new()
+        public override async Task<IActionResult> OnCall([FromBody] WebhookRequest request)
         {
-            Incoming = request =>
-            {
-                CallEventStore.LogEvent(Context, request);
-                return Task.FromResult<Plan?>(new CommandBuilder()
-                    .Answer()
-                    .Say(GreetingText)
-                    .Hangup()
-                    .Build());
-            },
+            await CallEventStore.LogEventAsync(Context, request);
+            return await base.OnCall(request);
+        }
 
-            Answered = request =>
-            {
-                CallEventStore.LogEvent(Context, request);
-                return Task.FromResult<Plan?>(null);
-            },
+        protected override CallFlow OnIncoming(Call call, CommandBuilder builder) =>
+            builder.Answer().Say(GreetingText).Hangup();
 
-            Manage = request =>
-            {
-                CallEventStore.LogEvent(Context, request);
-                return Task.FromResult<Plan?>(null);
-            },
-
-            Completed = request =>
-            {
-                CallEventStore.LogEvent(Context, request);
-                return Task.FromResult<Plan?>(null);
-            },
-
-            // call.amd.* and anything else the platform sends that isn't listed above.
-            Fallback = request =>
-            {
-                CallEventStore.LogEvent(Context, request);
-                return Task.FromResult<Plan?>(null);
-            }
-        };
-
-        /// <summary>
-        /// ICE — the Voice v1 incoming call callback, still required by the base class.
-        /// This function is v2-only, so it answers 200 and does nothing.
-        /// </summary>
-        public override Task<IActionResult> Ice([FromBody] IceCallbackModel callbackData) =>
-            Task.FromResult<IActionResult>(Ok());
-
-        /// <summary>GET /dashboard — dashboard listing calls, auto-refreshing every 5s from GET /calls.</summary>
         [HttpGet("dashboard")]
         public IActionResult Dashboard() => Content(DashboardHtml, "text/html");
 
-        /// <summary>GET /calls — latest 100 calls, grouped by call_id, with last event and duration.</summary>
         [HttpGet("calls")]
         public IActionResult GetCalls() => Ok(new { calls = CallEventStore.ListCalls(Context) });
 
-        /// <summary>GET /calls/{callId} — every event recorded for one call, oldest first.</summary>
         [HttpGet("calls/{callId}")]
         public IActionResult GetCall(string callId)
         {
@@ -91,7 +36,6 @@ namespace SinchFunctions
             return Ok(new { callId, events });
         }
 
-        /// <summary>GET /events?event=call.hangup&amp;limit=50 — the raw event log, newest first.</summary>
         [HttpGet("events")]
         public IActionResult GetEvents([FromQuery] string? @event, [FromQuery] int? limit)
         {
@@ -99,8 +43,6 @@ namespace SinchFunctions
             return Ok(new { events = CallEventStore.ListEvents(Context, @event, effectiveLimit) });
         }
 
-        /// <summary>Same dashboard as the Node template's public/index.html, inlined here since the
-        /// C# runtime has no static-file-serving convention for templates yet.</summary>
         private const string DashboardHtml = """
             <!DOCTYPE html>
             <html lang="en">
@@ -199,9 +141,7 @@ namespace SinchFunctions
             """;
     }
 
-    /// <summary>
-    /// Owns the call_events SQLite table: schema, writes, and the reads the polling endpoints serve.
-    /// </summary>
+    /// <summary>Owns the call_events SQLite table: schema, writes, and the reads the polling endpoints serve.</summary>
     internal static class CallEventStore
     {
         private static readonly object SchemaLock = new();
@@ -245,27 +185,30 @@ namespace SinchFunctions
             }
         }
 
-        public static void LogEvent(FunctionContext context, WebhookRequest request)
+        public static async Task LogEventAsync(FunctionContext context, WebhookRequest request)
         {
-            using var connection = OpenConnection(context);
-            using var command = connection.CreateCommand();
+            await using var connection = new SqliteConnection(context.Database.ConnectionString);
+            await connection.OpenAsync();
+            EnsureSchema(connection);
+
+            await using var command = connection.CreateCommand();
             command.CommandText = """
                 INSERT INTO call_events (call_id, session_id, event, from_number, to_number, direction, call_result, received_at, raw)
                 VALUES ($callId, $sessionId, $event, $fromNumber, $toNumber, $direction, $callResult, $receivedAt, $raw)
                 """;
 
             var call = request.Call;
-            command.Parameters.AddWithValue("$callId", (object?)call?.CallId ?? DBNull.Value);
-            command.Parameters.AddWithValue("$sessionId", (object?)call?.SessionId ?? DBNull.Value);
+            command.Parameters.AddWithValue("$callId", (object?)call.CallId ?? DBNull.Value);
+            command.Parameters.AddWithValue("$sessionId", (object?)call.SessionId ?? DBNull.Value);
             command.Parameters.AddWithValue("$event", request.Event);
-            command.Parameters.AddWithValue("$fromNumber", (object?)(call?.From as PhoneEndpoint)?.Phone.Number ?? DBNull.Value);
-            command.Parameters.AddWithValue("$toNumber", (object?)(call?.To as PhoneEndpoint)?.Phone.Number ?? DBNull.Value);
-            command.Parameters.AddWithValue("$direction", (object?)call?.Direction.ToString() ?? DBNull.Value);
-            command.Parameters.AddWithValue("$callResult", (object?)call?.CallResult.ToString() ?? DBNull.Value);
+            command.Parameters.AddWithValue("$fromNumber", (object?)call.FromNumber ?? DBNull.Value);
+            command.Parameters.AddWithValue("$toNumber", (object?)call.ToNumber ?? DBNull.Value);
+            command.Parameters.AddWithValue("$direction", call.Direction.ToString());
+            command.Parameters.AddWithValue("$callResult", call.CallResult.ToString());
             command.Parameters.AddWithValue("$receivedAt", DateTimeOffset.UtcNow.ToString("O"));
             command.Parameters.AddWithValue("$raw", JsonSerializer.Serialize(request));
 
-            command.ExecuteNonQuery();
+            await command.ExecuteNonQueryAsync();
         }
 
         public static List<Dictionary<string, object?>> ListCalls(FunctionContext context)

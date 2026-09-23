@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appointment Reminders</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f7; min-height: 100vh; }
+    header { background: #6E1FF2; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+    header span { color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .container { max-width: 720px; margin: 48px auto; padding: 0 16px; }
+    h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+    .subtitle { color: #666; font-size: 14px; margin-bottom: 32px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    th, td { text-align: left; padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #eee; }
+    th { color: #444; font-weight: 600; background: #faf8ff; }
+    .btn { padding: 6px 14px; background: #6E1FF2; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #5a18cc; }
+    .status { margin-top: 16px; font-size: 13px; color: #22c55e; display: none; }
+    .status.error { color: #ef4444; }
+  </style>
+</head>
+<body>
+  <header><span>Sinch Functions</span></header>
+  <div class="container">
+    <h1>Appointment Reminders</h1>
+    <p class="subtitle">Send an RCS reminder, falling back to SMS automatically.</p>
+    <table id="contacts"><thead><tr><th>Name</th><th>Phone</th><th>Time</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="status" id="status"></p>
+  </div>
+  <script>
+    async function load() {
+      const res = await fetch('/contacts');
+      const { contacts } = await res.json();
+      const body = document.querySelector('#contacts tbody');
+      body.innerHTML = contacts.map(c => `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.appointment_time}</td><td><button class="btn" onclick="send('${c.phone}','${c.name}','${c.appointment_time}')">Send Reminder</button></td></tr>`).join('');
+    }
+    async function send(phone, name, time) {
+      const status = document.getElementById('status');
+      try {
+        const res = await fetch('/sendReminder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, name, time }) });
+        show(res.ok ? 'Reminder sent!' : 'Error sending reminder.', !res.ok);
+      } catch { show('Network error.', true); }
+    }
+    function show(msg, isError) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status' + (isError ? ' error' : '');
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+    load();
+  </script>
+</body>
+</html>

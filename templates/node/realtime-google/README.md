@@ -1,65 +1,50 @@
 # Realtime Voice Agent: Google Gemini
 
-A voice agent using Google's Gemini Live API for native audio-in/audio-out with tool calling. Audio flows directly between the caller and Gemini. No separate STT or TTS services needed.
+A voice agent using Google's Gemini Live API for native audio-in/audio-out with tool calling. Audio flows directly between the caller and Gemini, with no separate STT or TTS services.
 
 ## How it works
 
-Inbound calls arrive on Voice API v2 as a `call.incoming` webhook. The reply is one plan:
+`realtimeAgent()` (from `@sinch/functions-runtime`) builds the whole call plan: it answers the
+caller, bridges them to a STREAM leg pointed at its own `/stream` WebSocket, and tears both legs
+down together — `function.ts` only supplies the business logic: the system prompt, the tools,
+and what to do when the call ends. The runtime's Gemini adapter owns the vendor socket, resampling
+between Sinch's audio rate and Gemini Live's own rate, tool dispatch, and barge-in. The prompt and
+greeting are plain strings edited directly in `function.ts`. Calls end after 30 minutes unless
+`MAX_CALL_DURATION` is set.
 
-```
-call.incoming ─▶ answer
-                 bridgeCall('bridge')
-                 dial STREAM wss://…/stream  ─▶ onAnswer: bridgeCall('bridge')
-                   16 kHz PCM16                  endOnHangup / endOnFailure: caller leg
-```
+## Tools
 
-Both legs sit on the same bridge, so the audio path is:
+`check_availability` and `book_table` are declared in `function.ts` — edit them, or add more, to
+fit your business. `hangup_call` and, when `TRANSFER_TO` is set, `transfer_to_human` are injected
+by `realtimeAgent()` itself, not declared here.
 
-```
-Phone call → caller leg ─┤ bridge ├─ STREAM leg → /stream → This function ↔ Gemini Live API
-                                                  PCM16 16kHz          16kHz in / 24kHz out
-```
+## Endpoints
 
-Input audio from Sinch is 16kHz PCM16, Gemini's native format, so no resampling is needed. Output from Gemini is 24kHz and gets downsampled to 16kHz for Sinch.
-
-On the socket the platform sends a JSON `connect` frame, the function replies `{"command":"answer"}`, and raw PCM16 frames flow in both directions after that. The STREAM leg has its own `callId`, so the caller's id is planted in `callHeaders` at dial time and read back off the `connect` frame — that is what keeps one conversation record per call.
-
-## Setup
-
-1. Get a Google AI API key at [ai.google.dev](https://ai.google.dev)
-2. Run `sinch functions init realtime-google --name my-agent` and pick a Voice v2 service when prompted
-3. Set your `GOOGLE_API_KEY` when prompted
-4. Edit `assets/knowledge.md` with your business information
-5. Edit `assets/customer-prompt.md` to customize the agent's personality
-6. Run `npm run dev` to start locally
-7. Run `sinch functions deploy` — it points the service's webhook at the deployed function
+| Endpoint | Description |
+|----------|-------------|
+| `POST /voiceWebhook` | Voice API v2 call lifecycle — `call.incoming` answers and dials the `/stream` leg |
+| `WEBSOCKET /stream` | Audio leg bridged to the caller and to the Gemini Live session |
+| `GET /conversations` | Last 20 saved call transcripts. Protected by Basic Auth or the login page, against the project key/secret or `ADMIN_USER`/`ADMIN_PASSWORD` |
 
 ## Configuration
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `VOICE_SERVICE_ID` | Voice v2 service that routes inbound calls here | (required) |
-| `BUSINESS_NAME` | Business name in greetings | (required) |
-| `AGENT_NAME` | AI agent name | (required) |
-| `GEMINI_MODEL` | Gemini Live model | `gemini-3.1-flash-live-preview` |
-| `GEMINI_VOICE` | Voice selection | `Kore` |
-| `TIMEZONE` | IANA timezone | `America/Los_Angeles` |
-| `ESCALATION_PHONE` | Human transfer number | (optional) |
+| Variable | Description |
+|----------|-------------|
+| `VOICE_SERVICE_ID` | Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function. |
+| `TRANSFER_TO` | Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers. |
+| `GOOGLE_API_KEY` (secret) | Google AI API key from ai.google.dev |
 
 `STREAM_URL` is the WebSocket URL the platform is told to dial. Deployed, it is derived from `FUNCTION_NAME` and `API_URL` and needs no setting. Locally neither is set, so export `STREAM_URL` with the tunnel URL `sinch functions dev` prints — without it `call.incoming` fails with "Cannot determine stream URL".
 
-### Voices
+## Files
 
-30 voices available. Good fits for a professional agent: **Kore** (firm), **Charon** (informative), **Sulafat** (warm), **Achird** (friendly), **Schedar** (even). Preview all at [aistudio.google.com/apps/bundled/voice-library](https://aistudio.google.com/apps/bundled/voice-library).
+- **`function.ts`**: The prompt, greeting, tools, and the `/conversations` handler
 
-## Available tools
+## Setup
 
-The agent can: check availability, book tables, take orders, look up/cancel reservations, check hours and menu, save caller preferences, escalate to a human, and hang up.
-
-Edit `function.ts` to add, remove, or modify tools.
-
-## Customization
-
-- **`assets/customer-prompt.md`**: Agent personality and behavior rules
-- **`assets/knowledge.md`**: Business facts (hours, menu, location, policies)
-- **`function.ts`**: Tool handlers and business logic
+1. Get a Google AI API key with Gemini Live access at [ai.google.dev](https://ai.google.dev)
+2. Run `sinch functions init realtime-google --name my-agent` and pick a Voice v2 service when prompted
+3. Set your `GOOGLE_API_KEY` when prompted
+4. Edit the prompt and greeting in `function.ts` to fit your business
+5. Run `npm run dev` to start locally
+6. Run `sinch functions deploy` — it points the service's webhook at the deployed function

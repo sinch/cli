@@ -1,91 +1,18 @@
-using SinchFunctions.Utils;
-using SinchFunctions.Models;
-using SinchFunctions.Voice.V2;
-using Microsoft.AspNetCore.Mvc;
+using SinchFunctions.AI.Relay;
 
 namespace SinchFunctions
 {
-    /// <summary>
-    /// Voice Relay Echo — the no-key way to hear Sinch Voice Relay work.
-    ///
-    /// Zero dependencies, zero external API keys. Answers inbound calls exactly like
-    /// <c>voice-relay-agent</c> does — dial this function's own <c>/relay</c> WebSocket as a
-    /// VOICE_RELAY leg into a bridge with the caller — but instead of calling an LLM, every
-    /// caller turn is echoed straight back. The relay protocol handling and transcript recording
-    /// live in <see cref="RelayHandler"/>, mapped onto <c>/relay</c> from
-    /// <see cref="FunctionInit"/>.
-    /// </summary>
-    public class FunctionController : SinchVoiceController
+    /// <summary>Answers inbound calls and bridges them to a Voice Relay leg that echoes every caller turn back.</summary>
+    public class FunctionController(
+        FunctionContext context, IConfiguration configuration, ILogger<FunctionController> logger,
+        IVoiceRelay<RelayHandler> relay, TranscriptStore transcripts)
+        : SinchVoiceController(context, configuration, logger)
     {
-        /// <summary>Bridge the caller and the relay leg meet in.</summary>
-        private const string Bridge = "main";
+        protected override CallFlow OnIncoming(Call call, CommandBuilder builder) =>
+            builder.Answer().DialRelay(relay);
 
-        /// <summary>Name given to the inbound leg, so the call-level OnHangup can end the relay leg.</summary>
-        private const string CallerLeg = "caller";
-
-        /// <summary>Name given to the VOICE_RELAY leg this function answers on.</summary>
-        private const string RelayLeg = "relay";
-
-        public FunctionController(FunctionContext context, IConfiguration configuration, ILogger<FunctionController> logger)
-            : base(context, configuration, logger)
-        {
-        }
-
-        protected override CallHandlers Handlers => new()
-        {
-            // Same wiring as voice-relay-agent: answer the caller into a bridge, then dial this
-            // function's own Voice Relay socket into the same bridge. Naming OnAnswer on the
-            // dial detaches it from the service webhook for every other outcome of that leg, so
-            // busy/reject/timeout/failure fall back to a bare hangup automatically rather than
-            // silence. The call-level OnHangup ends the relay leg when the caller hangs up first.
-            Incoming = _ =>
-            {
-                var relayUrl = RelayHandler.ResolveRelayUrl(Configuration);
-                if (relayUrl == null)
-                {
-                    Logger.LogError(
-                        "Cannot determine relay URL - set RELAY_URL, FUNCTION_URL, or PUBLIC_URL");
-                    return Task.FromResult<Plan?>(new CommandBuilder()
-                        .Say("Sorry, this service isn't configured correctly. Goodbye.")
-                        .Hangup()
-                        .Build());
-                }
-
-                var relay = Dial.Relay(
-                    relayUrl,
-                    ttsVoice: Configuration["TTS_VOICE"] ?? "Emma",
-                    sttLanguage: Configuration["STT_LANGUAGE"] ?? "en-US",
-                    enableInterruptions: true);
-
-                var plan = new CommandBuilder()
-                    .Answer()
-                    .BridgeCall(Bridge)
-                    .Dial(relay, new DialOptions
-                    {
-                        CallName = RelayLeg,
-                        OnAnswer = new CommandBuilder().BridgeCall(Bridge)
-                    })
-                    .Build();
-
-                plan.CallName = CallerLeg;
-                plan.OnHangup = new CommandBuilder().Hangup(RelayLeg);
-
-                return Task.FromResult<Plan?>(plan);
-            },
-
-            Completed = request =>
-            {
-                Logger.LogInformation("Call ended on {Event}", request.Event);
-                return Task.FromResult<Plan?>(null);
-            }
-        };
-
-        /// <summary>
-        /// ICE - the Voice v1 incoming call callback, still required by the base class.
-        /// This function is v2-only, so it answers 200 and does nothing.
-        /// </summary>
-        public override Task<IActionResult> Ice([FromBody] IceCallbackModel callbackData) =>
-            Task.FromResult<IActionResult>(Ok());
+        protected override void OnCompleted(string eventName, Call call) =>
+            Logger.LogInformation("Call ended on {Event}", eventName);
 
         /// <summary>GET /dashboard — live transcript dashboard, auto-refreshing every 2s from GET /transcript.</summary>
         [HttpGet("dashboard")]
@@ -95,7 +22,7 @@ namespace SinchFunctions
         [HttpGet("transcript")]
         public IActionResult GetTranscript()
         {
-            var calls = TranscriptStore.Snapshot().Select(c => c with
+            var calls = transcripts.Snapshot().Select(c => c with
             {
                 AvgLatencyMs = c.AvgLatencyMs.HasValue ? Math.Round(c.AvgLatencyMs.Value) : null
             });

@@ -4,8 +4,32 @@
 @host = http://localhost:3000
 @contentType = application/json
 
-### 1. call.incoming - an inbound call arrived
-# Answers, bridges into "main", and dials the /relay Voice Relay leg
+### [Authorize] endpoints accept HTTP Basic Auth with either the project's access key pair or an
+### ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with no credentials configured:
+###   dotnet user-secrets set "ADMIN_USER" "admin"
+###   dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+### adminBasic below is base64 of "admin:local-dev-password" -- recompute it if you change either value.
+@adminBasic = YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
+
+### 0. No credentials - [Authorize] must reject this, not just let the runtime answer
+# @auth: unauthenticated
+GET {{host}}/conversations
+
+### 1. GET /conversations -- last 20 saved call transcripts, newest first
+# @auth: authenticated
+GET {{host}}/conversations
+Authorization: Basic {{adminBasic}}
+
+### 1b. GET /conversations by a real browser session, not Basic Auth
+# Logs in with ADMIN_USER/ADMIN_PASSWORD against the runtime's own /login (the page an operator
+# hits when they open this URL directly), keeps the sinch_session cookie it sets, then loads the
+# page with it -- proves the cookie-based path works, not just the API's Basic Auth path.
+# @auth: login
+GET {{host}}/conversations
+
+### 2. call.incoming - an inbound call arrived
+# agent.Connect answers the call, bridges it, and dials the relay leg the runtime maps
+# automatically for RestaurantAgent
 POST {{host}}/
 Content-Type: {{contentType}}
 
@@ -28,8 +52,9 @@ Content-Type: {{contentType}}
   }
 }
 
-### 2. call.hangup - the caller hung up
-# The response's OnHangup hangs up the relay leg
+### 3. call.hangup - the caller hung up
+# Either socket closing tears the other down; OnEndAsync saves the transcript. (This synthetic
+# webhook-only test never dials a real relay leg, so no conversation file appears from it.)
 POST {{host}}/
 Content-Type: {{contentType}}
 

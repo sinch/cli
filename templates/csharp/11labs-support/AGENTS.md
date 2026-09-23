@@ -7,9 +7,10 @@ Runtime: .NET 10 (RollForward=LatestMajor). Entry point is source-generated -- n
 
 ## Key Pattern
 
-Voice API v2 delivers `call.*` CloudEvents to the function root. `SinchVoiceController` routes
-them through `Handlers`; override it and claim only the stages you answer -- anything unclaimed
-returns 204.
+Voice API v2 delivers `call.*` CloudEvents to the function root. `SinchVoiceController` dispatches
+them to a set of `On*`/`On*Async` virtuals; override only the ones you answer -- anything
+unclaimed returns 204. Every handler that can answer gets a `CommandBuilder` already primed from
+the reported call.
 
 ```csharp
 public class FunctionController(FunctionContext context,
@@ -17,40 +18,32 @@ public class FunctionController(FunctionContext context,
                                 ILogger<FunctionController> logger)
     : SinchVoiceController(context, configuration, logger)
 {
-    protected override CallHandlers Handlers => new()
+    protected override CallFlow OnIncoming(Call call, CommandBuilder builder)
     {
-        Incoming = request =>
-        {
-            var companyName = Configuration["COMPANY_NAME"] ?? "Your Company";
-            Logger.LogInformation("Call {CallId}", request.Call?["callId"]);
-            return Task.FromResult<Plan?>(new CommandBuilder()
-                .Answer()
-                .Say($"Thanks for calling {companyName}.")
-                .Hangup()
-                .Build());
-        },
+        var companyName = Configuration["COMPANY_NAME"] ?? "Your Company";
+        Logger.LogInformation("Call {CallId}", call.CallId);
+        return builder
+            .Answer()
+            .Say($"Thanks for calling {companyName}.")
+            .Hangup();
+    }
 
-        Manage = request => Task.FromResult<Plan?>(new CommandBuilder()
-            .Say($"You pressed {request.Menu?.Input}.")
-            .Hangup()
-            .Build()),
+    protected override CallFlow OnMenu(Call call, MenuInput? menu, CommandBuilder builder) =>
+        builder.Say($"You pressed {menu?.Input}.").Hangup();
 
-        Completed = request =>
-        {
-            Logger.LogInformation("Call ended");
-            return Task.FromResult<Plan?>(null);
-        }
-    };
-
-    // Still required by the base class. Leave it returning 200 in a v2-only function.
-    public override Task<IActionResult> Ice(IceCallbackModel callbackData) =>
-        Task.FromResult<IActionResult>(Ok());
+    protected override void OnCompleted(string eventName, Call call) =>
+        Logger.LogInformation("Call ended");
 }
 ```
 
-Which event reaches which handler: `call.incoming` -> `Incoming`, `call.answered` -> `Answered`,
-`call.menu` and unlisted `call.webhook.*` -> `Manage`, `call.hangup` and `call.failed` ->
-`Completed`, `call.webhook.<name>` -> `Webhooks["<name>"]`, anything else -> `Fallback`.
+Which event reaches which handler: `call.incoming` -> `OnIncoming`, `call.answered` ->
+`OnAnswered`, `call.menu` -> `OnMenu`, `call.webhook.<name>` -> `OnWebhook`, anything else ->
+`OnOther`, `call.hangup` and `call.failed` -> `OnCompleted` (notify-only -- the call is already
+over, so it returns `void`, not a `CallFlow`). An async body needs the `*Async` twin
+(`OnIncomingAsync`, `OnMenuAsync`, ...) instead of the sync one -- `number-masking`'s
+`OnIncomingAsync` awaits a cache read before answering. `Ice`/`Pie`/`Ace`/`Dice` (the v1 SVAML
+callbacks) are virtual with a default 200 response; a v2-only function does not need to touch
+them.
 
 An inbound call reaches the function through a Voice v2 **service**, named by
 `VOICE_SERVICE_ID`; `sinch functions deploy` points that service's webhook at the function root.
@@ -62,9 +55,13 @@ until Sinch exposes a service's secret it allows the request with one warning pe
 
 - `Context.Cache.Get(key)` / `Context.Cache.Set(key, value, ttl)` -- Redis cache
 - `Context.Voice` -- Voice API v2 client (`CallAsync`, `CallWithStreamAsync`, `SendAsync`)
-- Dial events are all-or-nothing: naming one stops the service webhook firing for the rest, so a
-  dial naming any event must also name `OnAnswer`. `EndOnHangup`/`EndOnFailure` only fill flows you
-  did not supply; hang the caller's leg up with `Hangup(callName)`, named via a `Plan` first
+- `builder.DialPhone(number, options)` / `.DialSip(...)` / `.DialStream(...)` / `.BridgeTo(...)`
+  bridge the caller to a destination; `BridgeToOptions.OnBusy`/`OnReject`/`OnTimeout`/`OnFailure`
+  all fall back to `OnNoAnswer`, so one handler covers every way the far side can fail to connect
+  (`inbound-call-bridge`). The lower-level `builder.Dial(destination, DialOptions)` has no such
+  fallback: naming any one event on it stops the service webhook firing for the rest, so a dial
+  naming any event must also name `OnAnswer`, and `EndOnHangup`/`EndOnFailure` only fill flows you
+  did not supply
 - `Context.Conversation` -- Sinch Conversation API client
 - `Configuration["KEY"]` -- read config variables from appsettings.json / env
 
@@ -74,7 +71,8 @@ Implement `ISinchFunctionInit` in `Init.cs` for DI registration or app configura
 
 ## Rules
 
-- Voice: override `Handlers` and build responses with `CommandBuilder`
+- Voice: override the `On*`/`On*Async` virtuals you answer and build responses with the injected
+  `CommandBuilder`
 - Configuration via `IConfiguration`, not hardcoded values
 - Do NOT create `Program.cs`, `Startup.cs`, or `WebApplication.CreateBuilder()`
 - Do NOT put `[Authorize]` on Sinch voice or conversation callbacks -- the platform authenticates those

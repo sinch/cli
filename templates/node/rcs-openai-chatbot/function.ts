@@ -1,13 +1,68 @@
-import type { FunctionContext, FunctionRequest, FunctionResponse } from '@sinch/functions-runtime';
+import {
+  getContactId, getText, textReply,
+  type FunctionContext, type FunctionRequest, type FunctionResponse, type MessageInboundEvent,
+} from '@sinch/functions-runtime';
 
-/**
- * RCS Appointment Reminder — AI chatbot + appointment dashboard.
- *
- * public/index.html   → auto-served at GET / (no home export needed)
- * GET  /contacts      → reads assets/contacts.csv, returns JSON
- * POST /sendReminder  → sends RCS reminder via Conversation API
- * POST /webhook/conversation → inbound Conversation API → OpenAI → reply
- */
+/** RCS appointment reminders with an OpenAI chatbot answering replies. */
+
+export const auth: string[] = ['sendReminder', 'contacts', 'default'];
+
+// POST /webhook/conversation — inbound Conversation API message → OpenAI → reply
+export async function conversationWebhook(
+  context: FunctionContext,
+  request: FunctionRequest
+): Promise<FunctionResponse> {
+  const event = request.body as MessageInboundEvent;
+
+  const userText = getText(event);
+  const contactId = getContactId(event);
+
+  if (!userText || !contactId) return { statusCode: 200, body: {} };
+
+  try {
+    const cacheKey = `openai:response:${contactId}`;
+    const previousResponseId = await context.cache.get<string>(cacheKey);
+
+    const systemPrompt = context.config.getVariable(
+      'SYSTEM_PROMPT',
+      'You are a helpful assistant. Be concise and friendly.'
+    );
+    const model = context.config.getVariable('OPENAI_MODEL', 'gpt-4o-mini');
+    const apiKey = context.config.getSecret('OPENAI_API_KEY');
+
+    const openaiBody: Record<string, unknown> = {
+      model,
+      input: previousResponseId ? userText : `[System: ${systemPrompt}]\n\nUser: ${userText}`,
+    };
+    if (previousResponseId) {
+      openaiBody.previous_response_id = previousResponseId;
+    }
+
+    const res = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(openaiBody),
+    });
+
+    const data = (await res.json()) as any;
+    const aiResponse =
+      data.output?.[0]?.content?.[0]?.text || 'Sorry, I could not generate a response.';
+
+    if (data.id) {
+      await context.cache.set(cacheKey, data.id, 86400);
+    }
+
+    await context.conversation!.messages.send({ sendMessageRequestBody: textReply(event, aiResponse) });
+
+    return { statusCode: 200, body: { status: 'ok' } };
+  } catch (err: any) {
+    console.error(`Error processing message from ${contactId}:`, err);
+    return { statusCode: 200, body: { status: 'error', message: err.message } };
+  }
+}
 
 // GET /contacts — parse CSV from assets/ and return as JSON
 export async function contacts(context: FunctionContext): Promise<FunctionResponse> {
@@ -33,10 +88,11 @@ export async function sendReminder(
   }
 
   const text = `Hi ${name}! Reminder: you have an appointment on ${time}. Reply to confirm or reschedule.`;
+  const appId = context.config.requireVariable('CONVERSATION_APP_ID');
 
   await context.conversation!.messages.send({
     sendMessageRequestBody: {
-      app_id: context.env!.CONVERSATION_APP_ID!,
+      app_id: appId,
       recipient: {
         identified_by: {
           channel_identities: [
@@ -51,82 +107,4 @@ export async function sendReminder(
   });
 
   return { statusCode: 200, body: { status: 'sent' } };
-}
-
-// POST /webhook/conversation — inbound Conversation API message → OpenAI → reply
-export async function conversationWebhook(
-  context: FunctionContext,
-  request: FunctionRequest
-): Promise<FunctionResponse> {
-  const event = request.body as any;
-
-  if (event.message?.direction !== 'TO_APP') {
-    return { statusCode: 200, body: {} };
-  }
-
-  const userText = event.message?.contact_message?.text_message?.text;
-  const contactId = event.message?.contact_id;
-  const channelIdentity = event.message?.channel_identity;
-
-  if (!userText || !contactId) {
-    return { statusCode: 200, body: {} };
-  }
-
-  console.log(`Message from ${contactId}: ${userText}`);
-
-  try {
-    const cacheKey = `openai:response:${contactId}`;
-    const previousResponseId = await context.cache.get<string>(cacheKey);
-
-    const systemPrompt =
-      context.env?.SYSTEM_PROMPT || 'You are a helpful assistant. Be concise and friendly.';
-    const model = context.env?.OPENAI_MODEL || 'gpt-4o-mini';
-
-    const openaiBody: Record<string, unknown> = {
-      model,
-      input: previousResponseId ? userText : `[System: ${systemPrompt}]\n\nUser: ${userText}`,
-    };
-    if (previousResponseId) {
-      openaiBody.previous_response_id = previousResponseId;
-    }
-
-    const res = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${context.env?.OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify(openaiBody),
-    });
-
-    const data = (await res.json()) as any;
-    const aiResponse =
-      data.output?.[0]?.content?.[0]?.text || 'Sorry, I could not generate a response.';
-
-    if (data.id) {
-      await context.cache.set(cacheKey, data.id, 86400);
-    }
-
-    const phone = channelIdentity?.identity;
-    await context.conversation!.messages.send({
-      sendMessageRequestBody: {
-        app_id: context.env!.CONVERSATION_APP_ID!,
-        recipient: {
-          identified_by: {
-            channel_identities: [
-              { channel: 'RCS', identity: phone },
-              { channel: 'SMS', identity: phone },
-            ],
-          },
-        },
-        message: { text_message: { text: aiResponse } },
-        channel_priority_order: ['RCS', 'SMS'],
-      },
-    });
-
-    return { statusCode: 200, body: { status: 'ok' } };
-  } catch (err: any) {
-    console.error(`Error processing message from ${contactId}:`, err);
-    return { statusCode: 200, body: { status: 'error', message: err.message } };
-  }
 }

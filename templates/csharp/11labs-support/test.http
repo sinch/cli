@@ -16,7 +16,7 @@
 ### ESCALATION_PHONE set to {{escalationPhone}}, so the dialled number is the only
 ### agent number left and the menu offers both options.
 ### Expect: commands answering the call and running the "main" menu,
-###         with "callName": "origin" on the response. The menu's "1" branch dials
+###         with "callName": "caller" on the response. The menu's "1" branch dials
 ###         "sip:{{sinchNumber}}@sip.rtc.elevenlabs.io:5060" over TCP - ElevenLabs
 ###         routes on the number in the user part, not on the agent id. The "0"
 ###         branch dials {{escalationPhone}} over PSTN.
@@ -71,7 +71,7 @@ Content-Type: application/json
 
 ### 2. call.menu - Caller pressed 1 (AI assistant)
 ### The menu resolves this inline, so the function answers 204 and the platform
-### runs the bridgeCall + dial it already returned on call.incoming.
+### runs the bridge + dial it already returned on call.incoming.
 POST {{baseUrl}}/
 Content-Type: application/json
 
@@ -95,7 +95,7 @@ Content-Type: application/json
 
 ### 3. call.menu - Caller pressed 0 (escalation)
 ### The menu resolves this inline too, so the function answers 204 and the platform
-### runs the bridgeCall + dial to {{escalationPhone}} it already returned on
+### runs the bridge + dial to {{escalationPhone}} it already returned on
 ### call.incoming.
 POST {{baseUrl}}/
 Content-Type: application/json
@@ -257,7 +257,7 @@ Content-Type: application/json
 ### ======================================
 ### Expected Test Results:
 ### ======================================
-### 1. call.incoming -> 200 with answer + menu commands, callName "origin", and the
+### 1. call.incoming -> 200 with answer + menu commands, callName "caller", and the
 ###      "1" branch dialling {{sinchNumber}}@sip.rtc.elevenlabs.io:5060, the "0" branch
 ###      dialling {{escalationPhone}} over PSTN
 ### 1b. call.incoming with ELEVENLABS_SIP_NUMBER set -> the same, dialling
@@ -274,7 +274,7 @@ Content-Type: application/json
 ### - Drop "to" from request 1 with ELEVENLABS_SIP_NUMBER empty and auto-configuration
 ###   off: the "1" branch apologises and hangs up instead of dialling
 ### - With ESCALATION_PHONE unset (or blank/invalid), call.incoming skips the menu
-###   entirely and answers straight into the "1" branch - there's no "0" to offer
+###   entirely and answers straight into the agent branch - there's no "0" to offer
 ### - Configure webhooks in ElevenLabs dashboard:
 ###   Conversation Init: https://your-function.fn-dev.sinch.com/webhook/elevenlabs/conversation-init
 ###   Post-Call: https://your-function.fn-dev.sinch.com/webhook/elevenlabs/post-call

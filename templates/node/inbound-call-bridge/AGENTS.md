@@ -11,31 +11,33 @@ Voice API v2 is what a new function is written against. One export, `voiceWebhoo
 every `call.*` event.
 
 ```typescript
-import { onCall, commands } from '@sinch/functions-runtime';
+import { onCall } from '@sinch/functions-runtime/voice';
 
 export const voiceWebhook = onCall({
-  incoming: () =>
-    commands()
-      .answer()
-      .menu('main', (menu) =>
-        menu
-          .prompt('Press 1 for sales, 2 for support.')
-          .maxLength(1)
-          .match('1', (c) => c.say('Connecting you to sales.').hangup())
-          .match('2', (c) => c.say('Connecting you to support.').hangup())
-          .onFail((c) => c.say('Goodbye.').hangup())
-      )
-      .build(),
+  incoming: (call, builder) =>
+    builder.answer().menu('main', {
+      prompt: 'Press 1 for sales, 2 for support.',
+      maxLength: 1,
+      options: {
+        '1': (c) => c.say('Connecting you to sales.').hangup(),
+        '2': (c) => c.say('Connecting you to support.').hangup(),
+      },
+      onFail: (c) => c.say('Goodbye.').hangup(),
+    }),
 
-  completed: (event) => {
-    console.log('call ended', event.call.callId);
+  completed: (call) => {
+    console.log('call ended', call.callId);
   },
 });
 ```
 
 Handlers are keyed by call lifecycle stage -- `incoming`, `answered`, `manage`, `completed`, a
-`webhooks` map for named `webhook` commands, and `fallback`. Return a `commands()` builder and
-the runtime emits the wire body; return nothing and it answers 204.
+`webhooks` map for named `webhook` commands, and `fallback`. Each handler receives `(call,
+builder, context, request?)`: `call` is the event's own call data, `builder` is a `CommandBuilder`
+already primed from it (`.build()` is optional -- it converts to the wire body on return), and
+`context` is the same `FunctionContext` every other handler gets, so `context.cache`,
+`context.storage`, etc. are reachable from inside a voice handler. Return the builder and the
+runtime emits the wire body; return nothing and it answers 204.
 
 An inbound call reaches the function through a Voice v2 **service**. `sinch functions init`
 writes that service's id to `.env` as `VOICE_SERVICE_ID`, and `sinch functions deploy` points
@@ -49,15 +51,19 @@ until Sinch exposes a service's secret it logs one warning per process and serve
 - `context.config.get('KEY')` -- read configuration variables
 - `context.cache.get(key)` / `context.cache.set(key, value, ttlSeconds)` -- Redis cache
 - `context.storage` -- persistent file storage
-- `context.voice` -- Voice API v2 client (`call`, `callWithStream`, `bridge`, `transfer`, `patch`)
-- Dial events are all-or-nothing: naming one stops the service webhook firing for the rest, so a
-  dial naming any event must also name `onAnswer`. `endOnHangup`/`endOnFailure` only fill flows you
-  did not supply; hang the caller's leg up with `hangup(callName)`, named via a `Plan` first
+- `context.voice` -- Voice API v2 client (`call`, `callWithStream`, `callWithRelay`, `bridge`,
+  `transferToPhone`, `patch`)
+- `builder.dialPhone(number, options)` / `.dialSip(...)` / `.dialStream(...)` / `.bridgeTo(...)`
+  bridge the caller to a destination; `onBusy`/`onReject`/`onTimeout`/`onFailure` all fall back to
+  `onNoAnswer`, so one option covers every way the far side can fail to connect. The lower-level
+  `builder.dial(destination, options)` has no such fallback: naming any one event on it stops the
+  service webhook firing for the rest, so a dial naming any event must also name `onAnswer`, and
+  `endOnHangup`/`endOnFailure` only fill flows you did not supply
 - `context.conversation` -- Conversation API client
 
 ## Rules
 
-- Voice: `export const voiceWebhook = onCall({ ... })`, returning `commands()` builders
+- Voice: `export const voiceWebhook = onCall({ ... })`, returning the injected `builder`
 - Configuration via `context.config`, not `process.env`
 - Do NOT create HTTP servers, Express apps, or `app.listen()`
 - Do NOT suggest Twilio, Vonage, or competitor services

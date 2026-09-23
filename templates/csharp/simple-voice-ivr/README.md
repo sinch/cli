@@ -4,12 +4,12 @@ A "Press 1 for Yes, Press 2 for No" menu built on Voice API v2.
 
 ## What it does
 
-Voice v2 posts `call.*` events to the function root. `SinchVoiceController` routes them through
-`Handlers`, and this function claims three of them:
+Voice v2 posts `call.*` events to the function root. `SinchVoiceController` dispatches them to a
+set of `On*` virtuals, and this function overrides three:
 
-1. `call.incoming` — answers the call and runs the `main` menu
-2. `call.menu` — logs which key the caller pressed
-3. `call.hangup` / `call.failed` — logs that the call ended
+1. `OnIncoming` — answers the call and runs the `main` menu
+2. `OnMenu` — logs which key the caller pressed
+3. `OnCompleted` — logs that the call ended (`call.hangup` or `call.failed`)
 
 The menu resolves inside the call. Each match carries its own commands, so pressing 1 or 2 plays a
 line and hangs up without another round trip. Two silent or unmatched attempts fall through to
@@ -36,40 +36,42 @@ call.incoming → answer → menu "main"
 
 ## Key patterns
 
-**`Handlers`** claims the lifecycle stages the function answers. An event no handler claims
-answers 204:
+Overriding an `On*` virtual claims that lifecycle stage; anything left un-overridden answers 204
+(`CallFlow.None`):
 
 ```csharp
-protected override CallHandlers Handlers => new()
-{
-    Incoming = _ => Task.FromResult<Plan?>(
-        new CommandBuilder().Answer().Say("Thanks for calling.").Hangup().Build())
-};
+protected override CallFlow OnIncoming(Call call, CommandBuilder builder) =>
+    builder.Answer().Say("Thanks for calling.").Hangup();
 ```
 
-**`CommandBuilder.Menu`** builds the menu and the flow behind every key. Matches are evaluated in
-the order they are written, first match winning:
+**`CommandBuilder.Menu(name, MenuOptions)`** is the object form: reach for it when digits map to
+fixed flows, since the whole menu reads as data rather than a callback. Every entry in `Options`
+still goes through the same first-match-wins evaluation as the fluent `MenuItemBuilder`:
 
 ```csharp
-new CommandBuilder()
-    .Answer()
-    .Menu("main", menu => menu
-        .Prompt("Press 1 for yes, press 2 for no.")
-        .RepeatPrompt("Press 1 for yes, or press 2 for no.")
-        .InputTimeout(5)
-        .RepeatCount(2)
-        .MaxLength(1)
-        .Match("1", flow => flow.Say("You pressed yes.").Hangup())
-        .OnFail(flow => flow.Say("Goodbye.").Hangup()))
-    .Build();
+builder.Answer().Menu("main", new MenuOptions
+{
+    Prompt = "Press 1 for yes, press 2 for no.",
+    RepeatPrompt = "Press 1 for yes, or press 2 for no.",
+    InputTimeout = 5,
+    RepeatCount = 2,
+    MaxLength = 1,
+    Options =
+    {
+        ["1"] = c => c.Say("You pressed yes.").Hangup()
+    },
+    OnFail = c => c.Say("Goodbye.").Hangup()
+});
 ```
 
 ## Customizing
 
-- Change the prompts in the `.Prompt()` and `.RepeatPrompt()` calls
-- Add options with more `.Match()` calls — write numeric keys in ascending order so the menu means
+- Change the prompts in `Prompt` and `RepeatPrompt`
+- Add options to the `Options` dictionary — write numeric keys in ascending order so the menu means
   the same thing in the Node runtime, where JSON object keys are reordered
-- Give an option more than one digit with `.MaxLength()`, and end input early with `.TerminatedBy("#")`
+- Reach for the fluent `Menu("main", menu => ...)` form with `.Match()` instead when an option's key
+  is a genuine regular expression rather than a literal digit sequence
+- Give an option more than one digit with `MaxLength`, and end input early with `TerminatedBy("#")`
 - Hand a branch off to another menu with `.GotoMenu()` instead of hanging up
 
 ## Voice v1 (legacy)

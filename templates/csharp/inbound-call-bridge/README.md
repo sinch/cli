@@ -12,30 +12,26 @@ into one Sinch Function.
 call.incoming
   -> Answer
   -> Say GREETING_TEXT
-  -> caller joins bridge "agent"          (BridgeCall creates it on first reference)
-  -> Dial AGENT_NUMBER
-       OnAnswer  -> agent leg joins bridge "agent"  -> caller and agent are connected
-       OnBusy    -> \
-       OnReject   -> } Dial FALLBACK_NUMBER (same bridge, same four outcomes)
-       OnTimeout  -> |     OnAnswer  -> fallback leg joins bridge "agent"
-       OnFailure -> /      OnBusy / OnReject / OnTimeout / OnFailure -> Say NO_ANSWER_TEXT, Hangup
+  -> DialPhone AGENT_NUMBER (leg "agent")
+       answered      -> caller and agent are bridged
+       never answers -> DialPhone FALLBACK_NUMBER (leg "fallback")
+                           answered      -> caller and fallback are bridged
+                           never answers -> Say NO_ANSWER_TEXT, Hangup
 ```
 
-If `FALLBACK_NUMBER` isn't set, the agent's four failure outcomes go straight to
+If `FALLBACK_NUMBER` isn't set, the agent leg never answering goes straight to
 `NO_ANSWER_TEXT` + hangup — there's nothing to fall back to.
 
-`call.hangup` and `call.failed` are logged through `Completed`. Anything else (an event this
-template doesn't claim) lands in `Fallback`, which logs it as unknown.
+`call.hangup` and `call.failed` are logged through `OnCompleted`. Anything else (an event this
+template doesn't claim) isn't overridden, so it answers 204.
 
-## Why every outcome is named
+## Why one `OnNoAnswer` covers four outcomes
 
-A Voice v2 `Dial`'s events are all-or-nothing: naming even one outcome (`OnAnswer`, say)
-detaches the platform's service webhook from **all six** — busy, rejected, timed out, failed,
-hung up, and answered. Leave one out and that outcome doesn't fall through to some default
-handler; it falls through to nothing. That's why both the `AGENT_NUMBER` dial and the
-`FALLBACK_NUMBER` dial spell out `OnAnswer`, `OnBusy`, `OnReject`, `OnTimeout`, and `OnFailure`
-explicitly, even though the four failure outcomes share one builder (`NoAnswer(...)`, or the
-fallback dial itself).
+Busy, rejected, timed out, and failed to set up are four different platform outcomes, but this
+template treats them identically: whichever one fires, try the fallback (or give up). `DialPhone`'s
+`BridgeToOptions.OnNoAnswer` covers all four in one place — set `OnBusy`/`OnReject`/`OnTimeout`/
+`OnFailure` individually instead if a future version of this template needs to react to them
+differently.
 
 ## Pointing a Voice v2 service at this function
 
@@ -48,9 +44,9 @@ sinch functions init inbound-call-bridge --non-interactive --voice-service-id <i
 ```
 
 `sinch functions deploy` then points that service's inbound webhook at the deployed function —
-every `call.*` event for the service posts to the function root, so `SinchVoiceController`'s
-`Handlers` is the only routing the platform needs. `sinch functions dev` repoints the service
-webhook at the local tunnel while it's running.
+every `call.*` event for the service posts to the function root, and `SinchVoiceController`
+dispatches it to `OnIncoming`/`OnCompleted` by event name. `sinch functions dev` repoints the
+service webhook at the local tunnel while it's running.
 
 ## Configuration
 
@@ -65,28 +61,18 @@ webhook at the local tunnel while it's running.
 
 ## No `/transfer` endpoint here
 
-The Node version of this template exposes `POST /transfer` using the Node runtime's
-`client.transfer` helper to move a live call to another number mid-call. The C# runtime has no
-equivalent helper yet — patching a live call's bridge would need to be hand-built from
-`Context.Voice.PatchAsync` and a `Dial` into the existing bridge, the same construction
-`buildTransferCommands` does on the Node side — so this template stays call-handling only. Port
-the Node `transfer` handler's `context.voice.transfer({ callId }, to, { bridgeName: "agent" })`
-call by hand if you need the same behavior here.
+`Context.Voice.TransferToPhoneAsync(callId, to)` exists on this runtime for moving a live call
+mid-call, but this template stays call-handling only — no custom endpoint is added here. See
+`docs/voice-v2.md` in the runtime repo for `TransferTo*`.
 
 ## Key patterns
 
-**One bridge name, reused.** Both the agent dial and the fallback dial join `BridgeCall("agent")`
-on answer — the same bridge the caller joined right after being answered. Whichever leg
-connects first ends up talking to the caller; the other dial is never placed.
+**`DialPhone` bridges for you.** Each dial joins the still-live caller leg to the destination on
+answer and tears both legs down together — no manual bridge name or `BridgeCall` needed.
 
-**SVAML has no references.** The fallback's four failure outcomes (`Say` + `Hangup`) are
-declared once as a small local function (`NoAnswer`) and reused across both dials in this
-function's C#, but on the wire they're two separate command lists — the platform has no way to
-point one `events` block at another.
-
-**Caller id from the called number.** Both dials pass `From: request.Call.To`'s phone number —
-the Sinch number the caller actually dialed — as the caller id presented to the agent and the
-fallback, the same pattern the inbound-PSTN tutorial uses.
+**Caller id from the called number.** `DialPhone` defaults `From` to the Sinch number the caller
+actually dialed for a phone destination, the same pattern the inbound-PSTN tutorial uses — this
+template doesn't set it explicitly.
 
 ## Voice v1 (legacy)
 

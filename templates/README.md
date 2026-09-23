@@ -16,14 +16,14 @@ with the CLI command in the table.
 
 | Template | What it does | Create it |
 |---|---|---|
-| [Grok Voice Agent (xAI)](node/grok-voice/) | Bridge inbound calls over SIP to an xAI Grok agent that talks back in real time. | `sinch functions init node/grok-voice` |
 | [Inbound Call Bridge](node/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init node/inbound-call-bridge` |
 | [Number Masking](node/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init node/number-masking` |
 | [Platform Features Demo](node/platform-features/) | Store a note in cache, storage, and SQLite at once, so you can see all three land. | `sinch functions init node/platform-features` |
 | [RCS AI Chatbot (OpenAI)](node/rcs-openai-chatbot/) | Send RCS appointment reminders and reply to messages with an OpenAI assistant. | `sinch functions init node/rcs-openai-chatbot` |
 | [Realtime Voice: Deepgram Agent](node/realtime-deepgram/) | Talk to a Deepgram voice agent over one WebSocket, no separate STT or TTS to wire up. | `sinch functions init node/realtime-deepgram` |
 | [Realtime Voice: Google Gemini](node/realtime-google/) | Talk to a Gemini Live voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-google` |
-| [Realtime Voice: OpenAI](node/realtime-openai/) | Talk to an OpenAI Realtime voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-openai` |
+| [Realtime Voice: Grok](node/realtime-grok/) | Talk to an xAI Grok voice agent with native speech-to-speech audio and tool calling built in. | `sinch functions init node/realtime-grok` |
+| [Realtime Voice: OpenAI](node/realtime-openai/) | Talk to an OpenAI GPT-Live voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-openai` |
 | [Simple Voice IVR](node/simple-voice-ivr/) | Play a press-1-or-2 menu and say something different for each answer. | `sinch functions init node/simple-voice-ivr` |
 | [SMS Autoresponder](node/sms-autoresponder/) | Text your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init node/sms-autoresponder` |
 | [Track Call Status](node/track-call-status/) | Log every call event to SQLite and watch them arrive on a live dashboard. | `sinch functions init node/track-call-status` |
@@ -36,10 +36,15 @@ with the CLI command in the table.
 |---|---|---|
 | [AI Lead Generation (ElevenLabs)](csharp/11labs-leadgen/) | Place an outbound call and hand it to an ElevenLabs AI agent for the whole conversation. | `sinch functions init csharp/11labs-leadgen` |
 | [AI Customer Support (ElevenLabs)](csharp/11labs-support/) | Answer inbound calls with a menu, then hand the caller to an ElevenLabs AI agent. | `sinch functions init csharp/11labs-support` |
-| [Grok Voice Agent (xAI)](csharp/grok-voice/) | Bridge inbound calls over SIP to an xAI Grok agent that talks back in real time. | `sinch functions init csharp/grok-voice` |
 | [Inbound Call Bridge](csharp/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init csharp/inbound-call-bridge` |
 | [Messenger AI Chatbot (OpenAI)](csharp/messenger-openai-chatbot/) | Reply to Messenger, WhatsApp, or SMS messages with an OpenAI assistant that remembers the conversation. | `sinch functions init csharp/messenger-openai-chatbot` |
 | [Number Masking](csharp/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init csharp/number-masking` |
+| [Platform Features Demo](csharp/platform-features/) | Store a note in cache, storage, and SQLite at once, so you can see all three land. | `sinch functions init csharp/platform-features` |
+| [RCS AI Chatbot (OpenAI)](csharp/rcs-openai-chatbot/) | Send RCS appointment reminders and reply to messages with an OpenAI assistant. | `sinch functions init csharp/rcs-openai-chatbot` |
+| [Realtime Voice: Deepgram Agent](csharp/realtime-deepgram/) | Talk to a Deepgram voice agent over one WebSocket, no separate STT or TTS to wire up. | `sinch functions init csharp/realtime-deepgram` |
+| [Realtime Voice: Google Gemini](csharp/realtime-google/) | Talk to a Gemini Live voice agent with native audio and tool calling built in. | `sinch functions init csharp/realtime-google` |
+| [Realtime Voice: Grok](csharp/realtime-grok/) | Talk to an xAI Grok voice agent with native speech-to-speech audio and tool calling built in. | `sinch functions init csharp/realtime-grok` |
+| [Realtime Voice: OpenAI](csharp/realtime-openai/) | Talk to an OpenAI GPT-Live voice agent with native audio and tool calling built in. | `sinch functions init csharp/realtime-openai` |
 | [Simple Voice IVR](csharp/simple-voice-ivr/) | Play a press-1-or-2 menu and say something different for each answer. | `sinch functions init csharp/simple-voice-ivr` |
 | [SMS Autoresponder](csharp/sms-autoresponder/) | Text your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init csharp/sms-autoresponder` |
 | [Track Call Status](csharp/track-call-status/) | Log every call event to SQLite and watch them arrive on a live dashboard. | `sinch functions init csharp/track-call-status` |

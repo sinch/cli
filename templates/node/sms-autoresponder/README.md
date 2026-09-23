@@ -25,7 +25,6 @@ Point your Conversation App's webhook URL to `https://<your-function-url>/webhoo
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `CONVERSATION_APP_ID` | Sinch Conversation API App ID (from Dashboard) | Yes |
-| `LANDING_PAGE_ENABLED` | Show Sinch landing page at `/` (set to false to serve your own home endpoint) | No (default `false`) |
 
 Add to `.env`:
 ```
@@ -48,10 +47,12 @@ sinch functions deploy
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/` | Dashboard |
+| GET | `/` | Dashboard (static page) |
 | GET | `/config` | Get current reply |
 | POST | `/config` | Update reply (`{ "reply": "..." }`) |
 | POST | `/webhook/conversation` | Conversation API webhook |
+
+The `/config` endpoint is protected by HTTP Basic Auth against your project API key and secret, so the dashboard prompts for them when it loads.
 
 ## Security
 

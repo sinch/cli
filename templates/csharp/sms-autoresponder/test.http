@@ -4,14 +4,31 @@
 @host = http://localhost:3000
 @contentType = application/json
 
-### 1. Dashboard — Get the HTML page
-GET {{host}}/dashboard
+# /config uses [Authorize]: HTTP Basic Auth with either the project's access key pair or an
+# ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with no credentials configured, so
+# set both locally first:
+#   dotnet user-secrets set "ADMIN_USER" "admin"
+#   dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+# adminBasic is base64 of "admin:local-dev-password"; recompute it if you change either value.
+# For deployed functions, use: curl -u YOUR_API_KEY:YOUR_API_SECRET https://your-function-url/config
+@adminBasic = YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
 
-### 2. Get current auto-reply config
+### 0. No credentials - [Authorize] must reject this, not just let the runtime answer
+# @auth: unauthenticated
 GET {{host}}/config
 
+### 1. Dashboard — Get the HTML page
+GET {{host}}/
+
+### 2. Get current auto-reply config
+# @auth: authenticated
+GET {{host}}/config
+Authorization: Basic {{adminBasic}}
+
 ### 3. Update auto-reply message
+# @auth: authenticated
 POST {{host}}/config
+Authorization: Basic {{adminBasic}}
 Content-Type: {{contentType}}
 
 {

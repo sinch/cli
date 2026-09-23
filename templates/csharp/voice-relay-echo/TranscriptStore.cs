@@ -15,36 +15,32 @@ namespace SinchFunctions
     /// <summary>One tracked call's transcript, with its average echo latency.</summary>
     public record CallTranscript(string CallId, double? AvgLatencyMs, List<TranscriptLine> Lines);
 
-    /// <summary>
-    /// In-memory transcript, keyed by callId. This is a demo, not a store: the last
-    /// <see cref="MaxLinesPerCall"/> lines per call and the last <see cref="MaxTrackedCalls"/>
-    /// calls are kept, then dropped oldest-first.
-    /// </summary>
-    internal static class TranscriptStore
+    /// <summary>In-memory transcript, keyed by callId, capped to the most recent lines and calls.</summary>
+    public class TranscriptStore
     {
         private const int MaxLinesPerCall = 50;
         private const int MaxTrackedCalls = 20;
 
-        private static readonly object Lock = new();
-        private static readonly Dictionary<string, List<TranscriptLine>> Calls = new();
-        private static readonly List<string> CallOrder = new();
+        private readonly object _lock = new();
+        private readonly Dictionary<string, List<TranscriptLine>> _calls = new();
+        private readonly List<string> _callOrder = new();
 
-        public static void Record(string callId, TranscriptLine line)
+        public void Record(string callId, TranscriptLine line)
         {
-            lock (Lock)
+            lock (_lock)
             {
-                if (!Calls.TryGetValue(callId, out var lines))
+                if (!_calls.TryGetValue(callId, out var lines))
                 {
-                    if (CallOrder.Count >= MaxTrackedCalls)
+                    if (_callOrder.Count >= MaxTrackedCalls)
                     {
-                        var oldest = CallOrder[0];
-                        CallOrder.RemoveAt(0);
-                        Calls.Remove(oldest);
+                        var oldest = _callOrder[0];
+                        _callOrder.RemoveAt(0);
+                        _calls.Remove(oldest);
                     }
 
                     lines = new List<TranscriptLine>();
-                    Calls[callId] = lines;
-                    CallOrder.Add(callId);
+                    _calls[callId] = lines;
+                    _callOrder.Add(callId);
                 }
 
                 lines.Add(line);
@@ -56,15 +52,15 @@ namespace SinchFunctions
         }
 
         /// <summary>Snapshot of all tracked calls, newest call first.</summary>
-        public static List<CallTranscript> Snapshot()
+        public List<CallTranscript> Snapshot()
         {
-            lock (Lock)
+            lock (_lock)
             {
                 var result = new List<CallTranscript>();
-                for (var i = CallOrder.Count - 1; i >= 0; i--)
+                for (var i = _callOrder.Count - 1; i >= 0; i--)
                 {
-                    var callId = CallOrder[i];
-                    var lines = new List<TranscriptLine>(Calls[callId]);
+                    var callId = _callOrder[i];
+                    var lines = new List<TranscriptLine>(_calls[callId]);
                     double? avg = lines.Any(l => l.LatencyMs.HasValue)
                         ? lines.Where(l => l.LatencyMs.HasValue).Average(l => l.LatencyMs!.Value)
                         : null;

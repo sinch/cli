@@ -1,0 +1,56 @@
+{
+  "name": "realtime-grok",
+  "displayName": "Realtime Voice: Grok",
+  "description": "Talk to an xAI Grok voice agent with native speech-to-speech audio and tool calling built in.",
+  "overview": {
+    "does": "Someone calls your number and talks directly with a Grok-powered voice agent that can check availability, book a table, and transfer to a human on request. Grok takes audio in and sends audio out with no separate speech-to-text or text-to-speech step.",
+    "needs": "An xAI account with Realtime API access."
+  },
+  "runtime": "node",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "xai", "grok", "realtime", "benchmark"],
+  "difficulty": "intermediate",
+  "features": ["voice", "voice-v2", "storage"],
+  "requirements": {
+    "sinchServices": ["voice"],
+    "externalServices": ["xai"]
+  },
+  "variables": {
+    "VOICE_SERVICE_ID": {
+      "label": "Voice service",
+      "description": "Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function.",
+      "required": true
+    },
+    "TRANSFER_TO": {
+      "label": "Transfer number",
+      "description": "Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers.",
+      "required": false,
+      "advanced": true
+    }
+  },
+  "secrets": {
+    "XAI_API_KEY": {
+      "label": "xAI API key",
+      "description": "xAI API key with Realtime API access",
+      "link": { "url": "https://docs.x.ai/docs/guides/voice/agent", "label": "xAI voice agent guide" },
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/voiceWebhook",
+      "method": "POST",
+      "description": "Voice API v2 call lifecycle. `call.incoming` answers the caller and dials a STREAM leg to /stream, the WebSocket that carries the audio"
+    },
+    {
+      "path": "/stream",
+      "method": "WEBSOCKET",
+      "description": "Audio leg bridged to the caller — carries PCM16 audio between Sinch and the Grok Realtime session"
+    },
+    {
+      "path": "/conversations",
+      "method": "GET",
+      "description": "Last 20 saved call transcripts. Protected by Basic Auth (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
+    }
+  ]
+}

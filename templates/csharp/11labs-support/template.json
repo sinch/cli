@@ -10,7 +10,7 @@
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "elevenlabs", "inbound", "customer-support", "conversational-ai", "ivr"],
   "difficulty": "intermediate",
-  "features": ["voice"],
+  "features": ["voice", "voice-v2"],
   "requirements": {
     "sinchServices": ["voice"]
   },

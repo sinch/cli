@@ -3,61 +3,51 @@
   "displayName": "Voice Relay AI Chatbot",
   "description": "Answer calls and let the caller talk to an LLM in real time over Sinch Voice Relay.",
   "overview": {
-    "does": "Someone calls your number and has a live spoken conversation with an LLM: Sinch converts their speech to text and the reply back to speech, while the function relays the text to your chosen AI provider.",
-    "needs": "An API key from your chosen LLM provider (OpenAI, Anthropic, or Google)."
+    "does": "Someone calls your number and has a live spoken conversation with an LLM: Sinch converts their speech to text and the reply back to speech, and the runtime relays the text to OpenAI. The agent can check availability, book a table, and transfer to a human on request.",
+    "needs": "An OpenAI API key."
   },
   "runtime": "csharp",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai"],
   "difficulty": "intermediate",
-  "features": ["voice", "voice-v2", "assets"],
+  "features": ["voice", "voice-v2", "storage"],
   "requirements": {
     "sinchServices": ["voice"],
-    "externalServices": ["openai-or-anthropic-or-gemini"]
+    "externalServices": ["openai"]
   },
   "variables": {
-    "COMPANY_NAME": {
-      "label": "Company name",
-      "description": "Company name used in the greeting and system prompt",
-      "default": "Your Company"
-    },
-    "TTS_VOICE": {
-      "label": "Voice",
-      "description": "Sinch text-to-speech voice used to read replies to the caller",
-      "default": "Emma",
-      "advanced": true
-    },
-    "STT_LANGUAGE": {
-      "label": "Speech language",
-      "description": "BCP-47 language tag Sinch uses to transcribe the caller's speech",
-      "default": "en-US",
-      "advanced": true
-    },
-    "GREETING": {
-      "label": "Greeting message",
-      "description": "Spoken greeting played when the relay leg connects",
-      "default": "Hello! Thanks for calling."
-    },
-    "LLM_PROVIDER": {
-      "label": "LLM provider",
-      "description": "LLM provider: openai, anthropic, or gemini",
-      "default": "openai",
-      "advanced": true
-    },
-    "LLM_MODEL": {
-      "label": "LLM model",
-      "description": "Model ID for the chosen provider (defaults to gpt-4o-mini / claude-haiku-4-5 / gemini-2.0-flash)",
-      "advanced": true
-    },
     "VOICE_SERVICE_ID": {
       "label": "Voice service",
-      "description": "Voice API v2 service that routes calls to this function"
+      "description": "Voice API v2 service that routes inbound calls to this function",
+      "required": false
+    },
+    "TRANSFER_TO": {
+      "label": "Transfer number",
+      "description": "Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers",
+      "required": false,
+      "advanced": true
+    },
+    "OPENAI_BASE_URL": {
+      "label": "OpenAI-compatible base URL",
+      "description": "Base URL of an OpenAI-compatible Responses API (for example Azure OpenAI, OpenRouter or LiteLLM). Leave empty to use OpenAI",
+      "required": false,
+      "advanced": true
+    },
+    "MAX_CALL_DURATION": {
+      "label": "Max call duration",
+      "description": "Longest a call can last, in seconds. Defaults to 1800 (30 minutes)",
+      "required": false,
+      "advanced": true
     }
   },
   "secrets": {
-    "LLM_API_KEY": {
-      "label": "LLM API key",
-      "description": "API key for the configured LLM_PROVIDER",
+    "OPENAI_API_KEY": {
+      "label": "OpenAI API key",
+      "description": "API key for OpenAI, used for the Responses API text loop",
+      "link": {
+        "url": "https://platform.openai.com",
+        "label": "Get your OpenAI API key"
+      },
       "required": true
     }
   },
@@ -65,12 +55,17 @@
     {
       "path": "/",
       "method": "POST",
-      "description": "Voice API v2 call.* events - call.incoming, call.hangup"
+      "description": "Voice API v2 call lifecycle. call.incoming answers the caller and dials the Voice Relay leg"
     },
     {
       "path": "/relay",
       "method": "WEBSOCKET",
-      "description": "Voice Relay text protocol: connect/answer/text/prompt/interrupt/dtmf. Not part of the OpenAPI/SVAML contract, see README. Mapped by hand in Init.cs, since the runtime has no WebSocket controller helper yet."
+      "description": "Voice Relay text protocol, owned by the runtime's realtime agent relay adapter"
+    },
+    {
+      "path": "/conversations",
+      "method": "GET",
+      "description": "Last 20 saved call transcripts, newest first. Protected by [Authorize] (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
     }
   ]
 }

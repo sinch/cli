@@ -27,11 +27,6 @@
     ]
   },
   "variables": {
-    "GREETING_TEXT": {
-      "label": "Goodbye message",
-      "description": "Message played to the caller before the call is hung up",
-      "default": "Thank you for calling. This call is being tracked. Goodbye."
-    },
     "VOICE_SERVICE_ID": {
       "label": "Voice service",
       "description": "Voice API v2 service that routes calls to this function"
@@ -58,11 +53,6 @@
       "path": "/calls?callId={callId}",
       "method": "GET",
       "description": "All events for one call (query: ?callId=...)"
-    },
-    {
-      "path": "/events",
-      "method": "GET",
-      "description": "Raw event log, newest first (query: ?event=call.hangup&limit=50)"
     }
   ]
 }

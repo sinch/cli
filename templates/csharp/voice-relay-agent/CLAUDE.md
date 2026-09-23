@@ -18,19 +18,22 @@ This is a **Sinch Function**, not a standalone ASP.NET app. The runtime generate
 
 ## Patterns
 
-- Voice: override `Handlers` (a `CallHandlers`) on your `SinchVoiceController` and build every
-  response with `CommandBuilder`. `Incoming` takes `call.incoming`, `Answered` takes
-  `call.answered`, `Manage` takes `call.menu` and unlisted `call.webhook.*`, `Completed` takes
-  `call.hangup` and `call.failed`, `Webhooks["<name>"]` takes `call.webhook.<name>`, and
-  `Fallback` takes the rest. A stage you do not claim answers 204
-- `Ice()` is still abstract on the base class -- a v2-only function overrides it as
-  `Task.FromResult<IActionResult>(Ok())`
-- Dial events are all-or-nothing: name one and the service webhook stops firing for the rest, so a
-  dial that names any event must also name `OnAnswer`. `EndOnHangup`/`EndOnFailure` only fill flows
-  you did not supply, so if you name every failure flow they are never applied -- hang the caller's
-  leg up yourself with `Hangup(callName)`, which needs the inbound leg named via a `Plan` first
-- `Context.Voice` is the Voice v2 client: `CallAsync`, `CallWithStreamAsync`, `SendAsync`, and
-  the `Plan*` builders that produce a flow without sending it
+- Voice: override the `On*`/`On*Async` virtuals on your `SinchVoiceController` and build every
+  response with the `CommandBuilder` each one is handed, already primed from the reported call.
+  `OnIncoming` takes `call.incoming`, `OnAnswered` takes `call.answered`, `OnMenu` takes
+  `call.menu`, `OnWebhook` takes `call.webhook.<name>`, `OnOther` takes anything else, and
+  `OnCompleted` takes `call.hangup`/`call.failed` (notify-only -- it returns `void`, there is no
+  leg left to send commands to). A stage you do not override answers 204. Prefer the sync form;
+  reach for the `*Async` twin (`OnIncomingAsync`, ...) only when the body awaits something
+- `Ice`/`Pie`/`Ace`/`Dice` (the v1 SVAML callbacks) are virtual with a default 200 response on
+  the base class -- a v2-only function does not need to override them
+- `builder.DialPhone`/`DialSip`/`DialStream`/`BridgeTo` take a `BridgeToOptions` whose
+  `OnBusy`/`OnReject`/`OnTimeout`/`OnFailure` all fall back to `OnNoAnswer`, so one callback
+  covers every way the far side fails to connect. The lower-level `builder.Dial(destination,
+  DialOptions)` has no such fallback: name one event and the service webhook stops firing for the
+  rest, so a dial that names any event must also name `OnAnswer`; `EndOnHangup`/`EndOnFailure`
+  only fill flows you did not supply
+- `Context.Voice` is the Voice v2 client: `CallAsync`, `CallWithStreamAsync`, `SendAsync`
 - Routing: the Voice v2 service named by `VOICE_SERVICE_ID` posts every `call.*` event to the
   function root. `sinch functions deploy` points the service's webhook there
 - Cache: `await Context.Cache.Set("key", "value", 300)`

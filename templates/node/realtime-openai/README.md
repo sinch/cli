@@ -1,65 +1,52 @@
 # Realtime Voice Agent: OpenAI
 
-A voice agent using OpenAI's Realtime API for native audio-in/audio-out with tool calling. Audio flows directly between the caller and OpenAI, with no separate STT or TTS services needed.
-
-Built on Voice API v2: the platform posts every `call.*` event to one webhook, and audio reaches the function over a STREAM leg dialled into the same bridge as the caller.
+A voice agent using OpenAI's GPT-Live API for native audio-in/audio-out with tool calling. Audio flows directly between the caller and OpenAI, with no separate STT or TTS services.
 
 ## How it works
 
-```
-call.incoming ──▶ /voiceWebhook ──▶ answer, bridgeCall('bridge'),
-                                    dial STREAM leg into the same bridge
-                                              │
-Phone Call ◀── bridge ──▶ STREAM leg ──▶ /stream ──▶ OpenAI Realtime API
-                          PCM16 16kHz              PCM16 24kHz (resampled)
-```
+`realtimeAgent()` (from `@sinch/functions-runtime`) builds the whole call plan: it answers the
+caller, bridges them to a STREAM leg pointed at its own `/stream` WebSocket, and tears both legs
+down together — `function.ts` only supplies the business logic: the system prompt, the tools,
+and what to do when the call ends. The runtime's OpenAI adapter owns the vendor socket, resampling
+between Sinch's audio rate and GPT-Live's own rate, tool dispatch, and barge-in. The prompt and
+greeting are plain strings edited directly in `function.ts`. Calls end after 30 minutes unless
+`MAX_CALL_DURATION` is set. `function.ts` defines its own `voiceWebhook` incoming handler that logs
+the caller's number before handing off to `agent.connect` — the place to add a pre-call lookup or
+routing.
 
-`/voiceWebhook` answers the caller, joins them to a bridge and dials this function's own
-`/stream` socket into it. Audio is raw PCM16 in both directions; the function resamples
-between the leg's 16 kHz and OpenAI's 24 kHz. Tool calls are executed locally and their
-results returned to OpenAI.
+## Tools
 
-Both legs end together: the STREAM leg names the caller in `endOnHangup` and `endOnFailure`,
-and the call-level `onHangup` hangs up the STREAM leg. The socket closing is what writes the
-conversation record — the STREAM leg has its own call ID, so `call.hangup` (which reports the
-caller's) has nothing to look one up by. The caller's number reaches the socket as an
-`x-caller` call header set when the leg is dialled.
+`check_availability` and `book_table` are declared in `function.ts` — edit them, or add more, to
+fit your business. `hangup_call` and, when `TRANSFER_TO` is set, `transfer_to_human` are injected
+by `realtimeAgent()` itself, not declared here.
 
-## Setup
+## Endpoints
 
-1. Get an OpenAI API key with Realtime API access at [platform.openai.com](https://platform.openai.com)
-2. Run `sinch functions init realtime-openai --name my-agent`
-3. Set your `OPENAI_API_KEY` when prompted
-4. Set `VOICE_SERVICE_ID` to the Voice v2 service whose webhook points at this function
-5. Edit `assets/knowledge.md` with your business information
-6. Edit `assets/customer-prompt.md` to customize the agent's personality
-7. Run `npm run dev` to start locally
+| Endpoint | Description |
+|----------|-------------|
+| `POST /voiceWebhook` | Voice API v2 call lifecycle — `call.incoming` answers and dials the `/stream` leg |
+| `WEBSOCKET /stream` | Audio leg bridged to the caller and to the GPT-Live session |
+| `GET /conversations` | Last 20 saved call transcripts. Protected by Basic Auth or the login page, against the project key/secret or `ADMIN_USER`/`ADMIN_PASSWORD` |
 
 ## Configuration
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `VOICE_SERVICE_ID` | Voice v2 service posting `call.*` events here | (required) |
-| `BUSINESS_NAME` | Business name in greetings | (required) |
-| `AGENT_NAME` | AI agent name | (required) |
-| `OPENAI_MODEL` | Realtime model | `gpt-realtime-2.1-mini` |
-| `OPENAI_VOICE` | Voice selection | `coral` |
-| `TIMEZONE` | IANA timezone | `America/Los_Angeles` |
-| `ESCALATION_PHONE` | Human transfer number | (optional) |
+| Variable | Description |
+|----------|-------------|
+| `VOICE_SERVICE_ID` | Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function. |
+| `TRANSFER_TO` | Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers. |
+| `OPENAI_API_KEY` (secret) | OpenAI API key with GPT-Live access |
 
-`STREAM_URL` overrides the `wss://` address the STREAM leg is dialled at. It is derived from
-`FUNCTION_NAME` and `API_URL` when unset, so a deployed function needs nothing; set it to a
-tunnel URL for local development, and unset it again before deploying — the platform cannot
-reach a laptop.
+`STREAM_URL` is the WebSocket URL the platform is told to dial. Deployed, it is derived from `FUNCTION_NAME` and `API_URL` and needs no setting. Locally neither is set, so export `STREAM_URL` with the tunnel URL `sinch functions dev` prints — without it `call.incoming` fails with "Cannot determine stream URL".
 
-## Available tools
+## Files
 
-The agent can: check availability, book tables, take orders, look up/cancel reservations, check hours and menu, save caller preferences, escalate to a human, and hang up.
+- **`function.ts`**: The prompt, greeting, tools, and the `/conversations` handler
 
-Edit `function.ts` to add, remove, or modify tools.
+## Setup
 
-## Customization
-
-- **`assets/customer-prompt.md`**: Agent personality and behavior rules
-- **`assets/knowledge.md`**: Business facts (hours, menu, location, policies)
-- **`function.ts`**: Tool handlers and business logic
+1. Get an OpenAI API key with GPT-Live access at [platform.openai.com](https://platform.openai.com)
+2. Run `sinch functions init realtime-openai --name my-agent` and pick a Voice v2 service when prompted
+3. Set your `OPENAI_API_KEY` when prompted
+4. Edit the prompt and greeting in `function.ts` to fit your business
+5. Run `npm run dev` to start locally
+6. Run `sinch functions deploy` — it points the service's webhook at the deployed function

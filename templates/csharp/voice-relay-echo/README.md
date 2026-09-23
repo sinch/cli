@@ -7,41 +7,29 @@ Sinch voice service. A live dashboard shows the transcript as it happens.
 ## How it works
 
 ```
-call.incoming ──▶ / ──▶ Answer, BridgeCall("main"),
-                         Dial VOICE_RELAY leg into the same bridge
+call.incoming ──▶ / ──▶ Answer().DialRelay(relay)
                                    │
-Phone Call ◀── bridge "main" ──▶ /relay ──▶ echo back "<ECHO_PREFIX> <what you said>"
-              (Sinch STT/TTS)     text in/out
+Phone Call ◀── Voice Relay (Sinch STT/TTS) ──▶ RelayHandler.OnSpeechAsync
+                                                echoes back "<ECHO_PREFIX> <what you said>"
 ```
 
-1. `call.incoming` reaches `FunctionController.Handlers.Incoming`. It answers the caller, joins
-   them to a bridge named `main`, and dials this function's own `/relay` WebSocket as a
-   `VOICE_RELAY` leg into the same bridge — identical wiring to the `voice-relay-agent`
-   template. The plan's `OnHangup` hangs up the relay leg when the caller does.
-2. Sinch opens the `/relay` WebSocket and sends `connect`. `RelayHandler` replies
-   `{"command":"answer"}`, then speaks `GREETING`.
-3. Each time Sinch transcribes a caller turn it sends `text`/`prompt`. `RelayHandler` replies
-   immediately with `"<ECHO_PREFIX> <what you said>"` — no network call, no LLM.
-4. `interrupt` (barge-in), `dtmf`, and `textPlaybackStart/Stop/Cancel` are logged only.
-5. Every line is appended to `TranscriptStore`, an in-memory transcript capped at the last 50
-   lines per call and the last 20 calls tracked at once — this is a demo, not a store.
-
-### No WebSocket helper yet
-
-`Sinch.Functions.Runtime` calls `UseWebSockets()` in `SinchFunction.cs` but has no controller-level
-helper for a WebSocket endpoint the way the Node runtime has `runtime.onWebSocket(...)`. `Init.cs`
-maps `/relay` by hand with `SinchWebApplication.Use(...)` middleware, copied from
-`voice-relay-agent` verbatim, accepting the upgrade and handing the socket to
-`RelayHandler.HandleAsync`.
-
-### Wire protocol caveat
-
-The `/relay` message protocol (`connect`/`answer`/`text`/`prompt`/`interrupt`/`dtmf`/
-`textPlaybackStart|Stop|Cancel`, `isLast`, `isInterruptible`) is **not part of the Voice v2
-OpenAPI/SVAML contract**. Only the `VOICE_RELAY` destination shape used to dial it (`endpoint`,
-`ttsVoice`, `sttLanguage`, `enableInterruptions`, `callHeaders`) is documented in the spec. If a
-message name or field ever drifts from what's implemented here, the symptom is a silent or
-one-sided call — check the current Voice Relay product documentation first.
+1. `FunctionInit.ConfigureServices` registers `RelayHandler` with `AddVoiceRelay<RelayHandler>()`,
+   which maps the relay socket itself and carries the voice, language and greeting defaults — no
+   endpoint, bridge, or leg to wire up by hand.
+2. `call.incoming` reaches `FunctionController.OnIncoming`, which answers the caller and dials the
+   registered relay handler with `builder.Answer().DialRelay(relay)`. `DialRelay` bridges the
+   caller to the relay leg and tears both down together, the same live-leg rule every `Dial*`
+   helper follows.
+3. Once the socket answers and `GREETING` has played, `RelayHandler.OnConnectedAsync` fires and
+   records the greeting to the transcript.
+4. Each time Sinch transcribes a caller turn, `RelayHandler.OnSpeechAsync` fires with the text.
+   It replies immediately via `Call.SendAsync("<ECHO_PREFIX> <what you said>")` — no network call,
+   no LLM.
+5. `OnDigits` (DTMF) and `OnInterrupted` (barge-in) are logged only; `OnEndedAsync` logs when the
+   socket closes.
+6. Every line is appended to `TranscriptStore`, an in-memory transcript capped at the last 50
+   lines per call and the last 20 calls tracked at once — this is a demo, not a store. It's
+   registered as a singleton and injected into both `RelayHandler` and `FunctionController`.
 
 ## Transcript and latency
 
@@ -84,18 +72,13 @@ before being written into the page, the same pattern `track-call-status`'s dashb
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPANY_NAME` | Used in the default greeting | `Your Company` |
-| `TTS_VOICE` | Sinch text-to-speech voice | `Emma` |
-| `STT_LANGUAGE` | BCP-47 transcription language | `en-US` |
+| `TTS_VOICE` | Sinch text-to-speech voice | platform default |
+| `STT_LANGUAGE` | BCP-47 transcription language | platform default |
 | `GREETING` | Spoken when the relay leg connects | `Hello! Thanks for calling.` |
 | `ECHO_PREFIX` | Text spoken before each echoed line | `You said:` |
 | `VOICE_SERVICE_ID` | Voice v2 service posting `call.*` events here | (required) |
 
 No secrets — this template calls no external service.
-
-`RELAY_URL` overrides the `wss://` address the relay leg is dialled at. It is derived from
-`FUNCTION_URL`/`PUBLIC_URL` when unset, so a deployed function needs nothing; set it to a tunnel
-URL for local development, and unset it again before deploying — the platform cannot reach a
-laptop.
 
 ## What is not covered
 

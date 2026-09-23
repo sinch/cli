@@ -1,9 +1,11 @@
 @host = http://localhost:3000
 @callId = 01ABCDEFGHIJKLMNOPQRSTUVWX
 
-### (/health belongs to the runtime, not to this function — hence /conversations)
+### GET /conversations is auth-gated — Basic Auth against the project key/secret
+### or ADMIN_USER/ADMIN_PASSWORD. Base64 below is "admin:local-dev-password", the credentials the test runner injects.
 ### List recent conversations
 GET {{host}}/conversations
+Authorization: Basic YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
 
 ### call.incoming — inbound call, expect a plan that answers and dials the media leg
 POST {{host}}/voiceWebhook
@@ -32,7 +34,8 @@ Content-Type: application/json
   }
 }
 
-### call.hangup — call ended, expect 204 and a persisted conversation record
+### call.hangup — call ended, expect 204. (The transcript file only appears after a real
+### STREAM leg's `onEnd`, which this synthetic webhook-only test does not drive.)
 POST {{host}}/voiceWebhook
 Content-Type: application/json
 
@@ -47,8 +50,7 @@ Content-Type: application/json
 }
 
 ### Expected Test Results:
-### 1. 500 "No export 'default'" — this template has no root handler, so any response
-###    at all is what proves the runtime is up
+### 1. 200 with an empty array — no calls recorded yet
 ### 2. 200 with callName "caller" and commands answer, bridgeCall "bridge",
 ###    dial to a STREAM endpoint (16000 Hz) named "stream" whose onAnswer bridges
 ###    into "bridge" and whose endOnHangup/endOnFailure both name "caller".

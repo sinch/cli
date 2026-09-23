@@ -1,0 +1,93 @@
+### RCS AI Chatbot Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+# /contacts and /sendReminder use [Authorize]: HTTP Basic Auth with either the project's access
+# key pair or an ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with no credentials
+# configured, so set both locally first:
+#   dotnet user-secrets set "ADMIN_USER" "admin"
+#   dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+# adminBasic is base64 of "admin:local-dev-password"; recompute it if you change either value.
+# For deployed functions, use: curl -u YOUR_API_KEY:YOUR_API_SECRET https://your-function-url/contacts
+@adminBasic = YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
+
+### 0. No credentials - [Authorize] must reject this, not just let the runtime answer
+# @auth: unauthenticated
+GET {{host}}/contacts
+
+### 1. Dashboard
+GET {{host}}/
+
+### 2. Get contacts list (parsed from assets/contacts.csv)
+# @auth: authenticated
+GET {{host}}/contacts
+Authorization: Basic {{adminBasic}}
+
+### 3. Send appointment reminder via RCS/SMS
+# @auth: authenticated
+POST {{host}}/sendReminder
+Authorization: Basic {{adminBasic}}
+Content-Type: {{contentType}}
+
+{
+  "phone": "+15551234567",
+  "name": "Alice Johnson",
+  "time": "March 15 at 2:00 PM"
+}
+
+### 4. Webhook — Inbound message (triggers AI chatbot reply)
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2026-02-15T23:01:14.548916Z",
+  "event_time": "2026-02-15T23:01:14.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, I'd like to reschedule my appointment"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "metadata": "",
+    "accept_time": "2026-02-15T23:01:14.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}
+
+### 5. Webhook — Non-message event (should be ignored)
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2026-02-15T23:02:00.000Z",
+  "event_time": "2026-02-15T23:02:00.000Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYH",
+    "direction": "TO_CONTACT",
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    }
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}

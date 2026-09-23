@@ -3,7 +3,7 @@
   "displayName": "Messenger AI Chatbot (OpenAI)",
   "description": "Reply to Messenger, WhatsApp, or SMS messages with an OpenAI assistant that remembers the conversation.",
   "overview": {
-    "does": "A customer messages you on Messenger, WhatsApp, SMS or another connected channel. The function replies using an OpenAI-powered assistant, and OpenAI keeps up to 30 days of that conversation on its own side, so the function only ever caches the last response ID rather than storing a transcript.",
+    "does": "A customer messages you on Messenger, WhatsApp, SMS or another connected channel. The function replies using an OpenAI-powered assistant, and the conversation continues naturally while the cached response ID lives (24 hours), since the function only ever caches the last response ID rather than storing a transcript.",
     "needs": "An OpenAI account with API access, and a Conversation API app with at least one channel connected."
   },
   "runtime": "csharp",
@@ -33,12 +33,6 @@
       "description": "System prompt for AI personality",
       "default": "You are a helpful customer service assistant. Be concise and friendly."
     },
-    "VERBOSE": {
-      "label": "Verbose logging",
-      "description": "Enable verbose logging",
-      "default": "false",
-      "advanced": true
-    },
     "FROM_NUMBER": {
       "label": "SMS sender number",
       "description": "Your SMS sender number in E.164 format (required for SMS channel only)",
@@ -58,11 +52,6 @@
       "path": "/webhook/conversation",
       "method": "POST",
       "description": "Conversation API webhook endpoint"
-    },
-    {
-      "path": "/health",
-      "method": "GET",
-      "description": "Health check endpoint"
     }
   ]
 }

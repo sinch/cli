@@ -72,7 +72,7 @@ Content-Type: {{contentType}}
 }
 
 ### 4. call.webhook.unexpected - an event this template does not name
-# Falls to the Fallback handler, which logs it
+# Not overridden, so it answers 204
 POST {{host}}/
 Content-Type: {{contentType}}
 

@@ -10,7 +10,7 @@
   "category": "voice",
   "tags": ["ivr", "voice", "voice-v2", "beginner-friendly"],
   "difficulty": "beginner",
-  "features": ["voice"],
+  "features": ["voice", "voice-v2"],
   "requirements": {
     "sinchServices": ["voice"]
   },

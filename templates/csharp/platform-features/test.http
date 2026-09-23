@@ -1,0 +1,41 @@
+### Platform Features Showcase Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. Health check — verify all persistence layers
+GET {{host}}/health
+
+### 2. Create a note
+POST {{host}}/notes
+Content-Type: {{contentType}}
+
+{
+  "key": "meeting",
+  "content": "Discuss Q2 roadmap with the team on Friday"
+}
+
+### 3. Create another note
+POST {{host}}/notes
+Content-Type: {{contentType}}
+
+{
+  "key": "groceries",
+  "content": "Milk, eggs, bread, coffee beans"
+}
+
+### 4. Get a note (should come from cache)
+GET {{host}}/notes?key=meeting
+
+### 5. List all stored notes
+GET {{host}}/list
+
+### 6. View read/write stats from SQLite
+GET {{host}}/stats
+
+### 7. Get a non-existent note (should return 404)
+GET {{host}}/notes?key=nonexistent
+
+### 8. Missing key parameter (should return 400)
+GET {{host}}/notes
