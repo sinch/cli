@@ -5,7 +5,7 @@
 
 The Sinch CLI builds, tests and deploys [Sinch Functions](https://developers.sinch.com/docs/functions) from your terminal, and manages the Sinch resources those functions use: phone numbers, voice services, SIP trunks, conversation apps.
 
-This repository is the public home for the CLI: [releases](https://github.com/sinch/cli/releases), the [changelog](CHANGELOG.md), the [issue tracker](https://github.com/sinch/cli/issues) and the roadmap. The source is not published here.
+This repository is the public home for the CLI: [releases](https://github.com/sinch/cli/releases), the [changelog](CHANGELOG.md), the [issue tracker](https://github.com/sinch/cli/issues) and the [function templates](templates/).
 
 ## Install
 
@@ -16,7 +16,7 @@ sinch --help
 
 Requires Node.js 20 or later. `@sinch/cli` is a small launcher; npm picks the binary for your platform (Linux x64 and arm64, macOS Intel and Apple Silicon, Windows x64) as an optional dependency, so do not install with `--omit=optional`. Update later with `sinch upgrade`.
 
-Standalone binaries for each platform are attached to every [release](https://github.com/sinch/cli/releases), with a `SHA256SUMS` file. They are not code-signed yet, so macOS and Windows block the first run until you allow it. Signing is on the roadmap.
+Standalone binaries for each platform are attached to every [release](https://github.com/sinch/cli/releases), with a `SHA256SUMS` file. They are not code-signed yet, so macOS and Windows block the first run until you allow it.
 
 ## Quick start
 
@@ -56,16 +56,11 @@ Issues are triaged by the CLI team into our internal tracker. The public issue s
 
 - Product documentation: https://developers.sinch.com/
 - Sinch Functions documentation: https://developers.sinch.com/docs/functions
-- Support: https://www.sinch.com/support/
-
+- Support: https://support.sinch.com/
 
 ## Security
 
 Do not report security issues in the issue tracker. See [SECURITY.md](SECURITY.md).
-
-## Source code
-
-The CLI source is not hosted in this repository. This repository carries releases, the changelog, issues and the roadmap, so there is nothing to open a pull request against.
 
 ## License
 
