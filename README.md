@@ -56,7 +56,6 @@ Issues are triaged by the CLI team into our internal tracker. The public issue s
 
 - Product documentation: https://developers.sinch.com/
 - Sinch Functions documentation: https://developers.sinch.com/docs/functions
-- Support: https://support.sinch.com/
 
 ## Security
 
