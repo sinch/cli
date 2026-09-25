@@ -7,6 +7,7 @@
     "needs": "An OpenAI API key."
   },
   "runtime": "node",
+  "shared": "realtime",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai"],
   "difficulty": "intermediate",
@@ -32,6 +33,13 @@
       "description": "Base URL of an OpenAI-compatible Responses API (for example Azure OpenAI, OpenRouter or LiteLLM). Leave empty to use OpenAI.",
       "required": false,
       "advanced": true
+    },
+    "ADMIN_USER": {
+      "label": "Dashboard username",
+      "description": "Username for the /dashboard and /conversations pages.",
+      "default": "admin",
+      "required": false,
+      "advanced": true
     }
   },
   "secrets": {
@@ -39,6 +47,11 @@
       "label": "OpenAI API key",
       "description": "API key for OpenAI, used for the Responses API text loop",
       "link": { "url": "https://platform.openai.com", "label": "Get your OpenAI API key" },
+      "required": true
+    },
+    "ADMIN_PASSWORD": {
+      "label": "Dashboard password",
+      "description": "Password for the /dashboard and /conversations pages.",
       "required": true
     }
   },
@@ -57,6 +70,11 @@
       "path": "/conversations",
       "method": "GET",
       "description": "Last 20 saved call transcripts. Protected by Basic Auth (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "description": "Call dashboard: latency, dead air, and outcome for the last 20 saved calls. Protected by Basic Auth or the branded login page (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
     }
   ]
 }

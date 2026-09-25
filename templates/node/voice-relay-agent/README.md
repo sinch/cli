@@ -25,6 +25,7 @@ by `realtimeAgent()` itself, not declared here.
 | `POST /voiceWebhook` | Voice API v2 call lifecycle — `call.incoming` answers and dials the Voice Relay leg |
 | `WEBSOCKET /stream` | Voice Relay text protocol, owned by the runtime's `realtimeAgent` relay adapter |
 | `GET /conversations` | Last 20 saved call transcripts. Protected by Basic Auth or the login page, against the project key/secret or `ADMIN_USER`/`ADMIN_PASSWORD` |
+| `GET /dashboard` | Call dashboard — latency, dead air, and outcome for the last 20 saved calls. Same auth as `/conversations` |
 
 ## Configuration
 
@@ -34,6 +35,8 @@ by `realtimeAgent()` itself, not declared here.
 | `TRANSFER_TO` | Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers. |
 | `OPENAI_BASE_URL` | Base URL of an OpenAI-compatible Responses API (for example Azure OpenAI, OpenRouter or LiteLLM). Leave empty to use OpenAI. |
 | `OPENAI_API_KEY` (secret) | API key for OpenAI, used for the Responses API text loop |
+| `ADMIN_USER` | Username for `/dashboard` and `/conversations`. Defaults to `admin`. |
+| `ADMIN_PASSWORD` (secret) | Password for `/dashboard` and `/conversations`. |
 
 ## Files
 

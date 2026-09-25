@@ -27,6 +27,19 @@ Authorization: Basic {{adminBasic}}
 # @auth: login
 GET {{host}}/conversations
 
+### 1c. No credentials on /dashboard - must redirect/reject the same as /conversations
+# @auth: unauthenticated
+GET {{host}}/dashboard
+
+### 1d. GET /dashboard -- call dashboard, same auth as /conversations
+# @auth: authenticated
+GET {{host}}/dashboard
+Authorization: Basic {{adminBasic}}
+
+### 1e. GET /dashboard by a real browser session, not Basic Auth
+# @auth: login
+GET {{host}}/dashboard
+
 ### 2. call.incoming - an inbound call arrived
 # agent.Connect answers the call, bridges it, and dials the stream leg the runtime maps
 # automatically for RestaurantAgent

@@ -18,12 +18,13 @@ Create a session.
 {
   "numberA": "+15551234567",
   "numberB": "+15559876543",
+  "sinchNumber": "+15558881234",
   "sessionDurationMinutes": 60,
   "metadata": { "orderId": "A-1024" }
 }
 ```
 
-`numberA` and `numberB` are required; a blank value returns `400` with `{"error": "numberA and numberB are required"}`. `sessionDurationMinutes` is optional and defaults to 15. It is capped at `MAX_SESSION_DURATION_MINUTES`, which defaults to 1440 minutes (24 hours). A value of zero or less returns `400` with `{"error": "sessionDurationMinutes must be greater than zero"}`.
+`numberA`, `numberB` and `sinchNumber` are required; a blank `numberA`/`numberB` returns `400` with `{"error": "numberA and numberB are required"}`, a blank `sinchNumber` returns `400` with `{"error": "sinchNumber is required"}`. `sinchNumber` is the number your voice service is bound to — the function has no way to look a service's assigned number up on its own, so pass it explicitly. `sessionDurationMinutes` is optional and defaults to 15. It is capped at `MAX_SESSION_DURATION_MINUTES`, which defaults to 1440 minutes (24 hours). A value of zero or less returns `400` with `{"error": "sessionDurationMinutes must be greater than zero"}`.
 
 Response, `201`:
 
@@ -38,7 +39,7 @@ Response, `201`:
 }
 ```
 
-There is no single session id. Each party gets one, built by concatenating that party's number with `SINCH_NUMBER`, both stripped of `+`. The first id belongs to `numberA`, the second to `numberB`.
+There is no single session id. Each party gets one, built by concatenating that party's number with `sinchNumber`, both stripped of `+`. The first id belongs to `numberA`, the second to `numberB`.
 
 ### GET /v1/mask/{sessionId}
 
@@ -110,17 +111,21 @@ Teardown runs both ways. The dial's events cover the destination dropping; the c
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SINCH_NUMBER` | `+15558881234` | The Sinch number used for masking calls |
 | `MAX_SESSION_DURATION_MINUTES` | `1440` | Maximum allowed session duration in minutes |
 | `VOICE_SERVICE_ID` | — | Voice API v2 service that delivers `call.*` webhooks to this function |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | — | Basic Auth pair accepted by `[Authorize]`, alongside the project's own access key pair |
 
 `VERBOSE=true` turns on per-call routing logs. `Function.cs` reads it directly; it is not declared in `template.json`.
 
+There is no `SINCH_NUMBER` setting. The masking number is the number your voice service is bound
+to — pass it as `sinchNumber` in the `POST /v1/mask` body. On an inbound call, the dialled number
+(`call.to`) already tells `OnIncomingAsync` which Sinch number was used, so no configuration is
+needed there.
+
 ## Usage
 
-1. Create a session for the two numbers.
-2. Give both parties `SINCH_NUMBER`.
+1. Create a session for the two numbers, passing the Sinch number your voice service is bound to as `sinchNumber`.
+2. Give both parties that Sinch number.
 3. Either party dials it and `call.incoming` bridges the call to the other party, showing the Sinch number as caller ID.
 4. Delete both session ids when the pairing is over, or let the TTL expire them.
 
@@ -165,7 +170,7 @@ Create a session:
 curl -X POST http://localhost:3000/v1/mask \
   -u admin:local-dev-password \
   -H "Content-Type: application/json" \
-  -d '{"numberA": "15551111111", "numberB": "15552222222"}'
+  -d '{"numberA": "15551111111", "numberB": "15552222222", "sinchNumber": "15558881234"}'
 ```
 
 Fire a `call.incoming` for party A:

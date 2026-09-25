@@ -49,14 +49,16 @@ Creates a session between two numbers.
 }
 ```
 
-`numberA` and `numberB` are required and must differ. `sinchNumber` is optional and falls back to
-`SINCH_NUMBER` — pass it when picking from a pool of numbers. Sessions last 4 hours. Returns 201 with
-both numbers, the Sinch number and `expiresAt`, or 400 if a number is missing or the two are equal.
+`numberA`, `numberB` and `sinchNumber` are all required and `numberA`/`numberB` must differ.
+`sinchNumber` is the number your voice service is bound to — the function has no way to look a
+service's assigned number up on its own, so pass it explicitly. Sessions last 4 hours. Returns 201
+with both numbers, the Sinch number and `expiresAt`, or 400 if a number is missing or the two are
+equal.
 
 ### DELETE /deleteMask?numberA=...&numberB=...&sinchNumber=...
 
-Deletes both directions of the session. `sinchNumber` is optional, same fallback as `/mask`. Returns
-200, or 400 if a number is missing.
+Deletes both directions of the session. `sinchNumber` must match the value used to create it.
+Returns 200, or 400 if a number is missing.
 
 ### GET /
 
@@ -67,14 +69,18 @@ Lists active sessions: `{ sessions: [{ caller, sinchNumber, connectsTo }, ...] }
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `VOICE_SERVICE_ID` | Voice API v2 service that delivers `call.*` webhooks to this function | — |
-| `SINCH_NUMBER` | The Sinch number used for masking calls, unless the request specifies one | `+15558881234` |
+
+There is no `SINCH_NUMBER` setting. The masking number is the number your voice service is bound
+to — pass it as `sinchNumber` on `POST /mask` (and matching `DELETE /deleteMask` calls). On an
+inbound call, the dialled number (`call.to`) already tells `call.incoming` which Sinch number was
+used, so no configuration is needed there.
 
 ## Example
 
 ```bash
 curl -X POST http://localhost:3000/mask \
   -H "Content-Type: application/json" \
-  -d '{"numberA":"+15551111111","numberB":"+15552222222"}'
+  -d '{"numberA":"+15551111111","numberB":"+15552222222","sinchNumber":"+15558881234"}'
 ```
 
 Both parties then call the Sinch number and reach each other until the session expires.

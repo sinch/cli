@@ -15,11 +15,6 @@
     "sinchServices": ["voice"]
   },
   "variables": {
-    "SINCH_NUMBER": {
-      "label": "Masking number",
-      "description": "The Sinch number used for masking calls",
-      "default": "+15558881234"
-    },
     "MAX_SESSION_DURATION_MINUTES": {
       "label": "Max session duration (minutes)",
       "description": "Maximum allowed session duration in minutes",

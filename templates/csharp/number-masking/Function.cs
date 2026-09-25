@@ -61,12 +61,17 @@ namespace SinchFunctions
                 return BadRequest(new { error = "numberA and numberB are required" });
             }
 
+            if (string.IsNullOrWhiteSpace(request.SinchNumber))
+            {
+                return BadRequest(new { error = "sinchNumber is required" });
+            }
+
             if (request.SessionDurationMinutes <= 0)
             {
                 return BadRequest(new { error = "sessionDurationMinutes must be greater than zero" });
             }
 
-            var sinchNumber = Configuration["SINCH_NUMBER"] ?? "+15558881234";
+            var sinchNumber = request.SinchNumber;
             var maxDuration = int.TryParse(Configuration["MAX_SESSION_DURATION_MINUTES"], out var parsed) && parsed > 0
                 ? parsed
                 : 1440;
@@ -156,6 +161,9 @@ namespace SinchFunctions
     {
         public string NumberA { get; set; } = string.Empty;
         public string NumberB { get; set; } = string.Empty;
+        /// <summary>The Sinch number your voice service is bound to; the caller supplies it since
+        /// the function has no way to look a service's assigned number up on its own.</summary>
+        public string SinchNumber { get; set; } = string.Empty;
         public int SessionDurationMinutes { get; set; } = 15; // Default 15 minutes
         public Dictionary<string, object>? Metadata { get; set; }
     }

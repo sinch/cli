@@ -32,6 +32,7 @@ Content-Type: application/json
 {
   "numberA": "{{numberA}}",
   "numberB": "{{numberB}}",
+  "sinchNumber": "{{sinchNumber}}",
   "sessionDurationMinutes": 60,
   "metadata": {
     "purpose": "test",
@@ -196,6 +197,7 @@ Content-Type: application/json
 {
   "numberA": "+{{numberA}}",
   "numberB": "+{{numberB}}",
+  "sinchNumber": "+{{sinchNumber}}",
   "sessionDurationMinutes": 60
 }
 

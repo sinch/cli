@@ -19,7 +19,8 @@ Content-Type: {{contentType}}
 
 {
   "numberA": "{{numberA}}",
-  "numberB": "{{numberB}}"
+  "numberB": "{{numberB}}",
+  "sinchNumber": "{{sinchNumber}}"
 }
 
 ### 2. List Active Sessions
@@ -75,6 +76,6 @@ Content-Type: {{contentType}}
 }
 
 ### 6. Delete Masking Session
-# Deletes an active masking session using numberA and numberB
-DELETE {{host}}/deleteMask?numberA=%2B15551234567&numberB=%2B15559876543
+# Deletes an active masking session using numberA, numberB and sinchNumber
+DELETE {{host}}/deleteMask?numberA=%2B15551234567&numberB=%2B15559876543&sinchNumber=%2B15558881234
 Content-Type: {{contentType}}

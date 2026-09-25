@@ -27,6 +27,7 @@ or add more, to fit your business. `hangup_call` and, when `TRANSFER_TO` is set,
 | `POST /` | Voice API v2 call lifecycle -- `call.incoming` answers and dials the `/stream` leg |
 | `WEBSOCKET /stream` | Audio leg bridged to the caller and to the Gemini Live session |
 | `GET /conversations` | Last 20 saved call transcripts, newest first. Guarded by `[Authorize]` -- Basic Auth against the project's access key pair or `ADMIN_USER`/`ADMIN_PASSWORD`; the runtime fails closed with neither configured |
+| `GET /dashboard` | Call dashboard -- latency, dead air, and outcome for the last 20 saved calls. Same `[Authorize]` guard as `/conversations` |
 
 ## Configuration
 
@@ -39,7 +40,7 @@ or add more, to fit your business. `hangup_call` and, when `TRANSFER_TO` is set,
 
 ## Files
 
-- **`Function.cs`**: The controller -- `OnIncoming` connects the agent, `GET /conversations` reads saved transcripts back from storage
+- **`Function.cs`**: The controller -- `OnIncoming` connects the agent, `GET /conversations` reads saved transcripts back from storage, `GET /dashboard` serves the call dashboard
 - **`Init.cs`**: Registers `RestaurantAgent` on Gemini Live
 - **`RestaurantAgent.cs`**: The prompt, greeting, tools, and `OnEndAsync`
 

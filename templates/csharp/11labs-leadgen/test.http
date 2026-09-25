@@ -4,11 +4,12 @@
 @baseUrl = http://localhost:3000
 @testPhoneNumber = +15551234567
 
-### HTTP Basic Auth credentials for POST /call/make.
-### callApiBasic is base64 of "{{callApiUsername}}:{{callApiPassword}}" — recompute it if you change either value.
-@callApiUsername = demo
-@callApiPassword = demo
-@callApiBasic = ZGVtbzpkZW1v
+### POST /call/make is [Authorize] — HTTP Basic Auth against the project's access key pair or an
+### ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with neither configured:
+###   dotnet user-secrets set "ADMIN_USER" "admin"
+###   dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+### adminBasic below is base64 of "admin:local-dev-password" — recompute it if you change either value.
+@adminBasic = YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
 
 ### ======================================
 ### OUTBOUND CALL APIs
@@ -16,8 +17,9 @@
 
 ### 1. Make Outbound Call - Basic Example
 ### Sinch dials the customer; the ElevenLabs agent joins the bridge once they answer
+# @auth: authenticated
 POST {{baseUrl}}/call/make
-Authorization: Basic {{callApiBasic}}
+Authorization: Basic {{adminBasic}}
 Content-Type: application/json
 
 {
@@ -32,7 +34,7 @@ Content-Type: application/json
 ### 2. Make Outbound Call - Lead Generation Example
 ### Call a lead with personalized information
 POST {{baseUrl}}/call/make
-Authorization: Basic {{callApiBasic}}
+Authorization: Basic {{adminBasic}}
 Content-Type: application/json
 
 {
@@ -47,7 +49,7 @@ Content-Type: application/json
 
 ### 3. Make Outbound Call - Appointment Reminder
 POST {{baseUrl}}/call/make
-Authorization: Basic {{callApiBasic}}
+Authorization: Basic {{adminBasic}}
 Content-Type: application/json
 
 {
@@ -63,7 +65,7 @@ Content-Type: application/json
 
 ### 4. Make Outbound Call - Minimal (no variables)
 POST {{baseUrl}}/call/make
-Authorization: Basic {{callApiBasic}}
+Authorization: Basic {{adminBasic}}
 Content-Type: application/json
 
 {
@@ -72,7 +74,7 @@ Content-Type: application/json
 
 ### 5. Make Outbound Call - Error Test (missing phone number)
 POST {{baseUrl}}/call/make
-Authorization: Basic {{callApiBasic}}
+Authorization: Basic {{adminBasic}}
 Content-Type: application/json
 
 {
@@ -84,7 +86,7 @@ Content-Type: application/json
 ### 6. Make Outbound Call - Error Test (line break in a variable)
 ### Variables become SIP headers, so a line break would be header injection
 POST {{baseUrl}}/call/make
-Authorization: Basic {{callApiBasic}}
+Authorization: Basic {{adminBasic}}
 Content-Type: application/json
 
 {
@@ -95,6 +97,8 @@ Content-Type: application/json
 }
 
 ### 7. Make Outbound Call - Error Test (no credentials)
+# [Authorize] must reject this, not just let the runtime answer
+# @auth: unauthenticated
 POST {{baseUrl}}/call/make
 Content-Type: application/json
 
@@ -246,7 +250,7 @@ Content-Type: application/json
 ### 1-4. Make Call -> 200 with sessionId, or 500 until a number is imported into ElevenLabs
 ### 5. Missing phone number -> 400 with error message
 ### 6. Line break in a variable -> 400, the call is never placed
-### 7. No credentials -> 401 with WWW-Authenticate: Basic
+### 7. No credentials -> 401, no WWW-Authenticate header (curl gets plain JSON, not a Basic Auth prompt)
 ### 8. call.incoming -> 200 with commands: answer, bridgeCall, dial
 ### 9. call.answered -> 204, no body
 ### 10. call.hangup -> 204, no body
@@ -259,10 +263,9 @@ Content-Type: application/json
 ### - Configure ELEVENLABS_AGENT_ID in appsettings.json
 ### - Store ELEVENLABS_API_KEY in user-secrets:
 ###   dotnet user-secrets set "ELEVENLABS_API_KEY" "sk_your_api_key_here"
-### - Set CALL_API_USERNAME in appsettings.json and CALL_API_PASSWORD in user-secrets;
-###   POST /call/make rejects every request until both hold a value
-### - Outbound calls need the project Access Key pair (PROJECT_ID, PROJECT_ID_API_KEY,
-###   PROJECT_ID_API_SECRET). The platform supplies them on a deployed function
+### - POST /call/make is [Authorize]: HTTP Basic Auth against the project's Access Key pair
+###   (PROJECT_ID_API_KEY/PROJECT_ID_API_SECRET, supplied by the platform on a deployed function)
+###   or an ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with neither configured
 ### - "variables" ride the SIP INVITE as X- headers, so the agent prompt reads customer_name
 ###   as {{sip_customer_name}}
 ### - Configure webhook URL in ElevenLabs dashboard:

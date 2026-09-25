@@ -1,6 +1,3 @@
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
 using SinchFunctions.AI;
 using SinchFunctions.AI.ElevenLabs;
 using SinchFunctions.Controllers;
@@ -15,42 +12,12 @@ namespace SinchFunctions
         AgentState agentState)
         : SinchController(context, configuration, logger)
     {
-        private bool CallerAuthorized()
-        {
-            var username = Configuration["CALL_API_USERNAME"];
-            var password = Configuration["CALL_API_PASSWORD"];
-
-            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
-            {
-                Logger.LogWarning("Outbound calls rejected: set CALL_API_USERNAME and CALL_API_PASSWORD to open POST /call/make");
-                return false;
-            }
-
-            if (!AuthenticationHeaderValue.TryParse(Request.Headers.Authorization, out var header)
-                || !"Basic".Equals(header.Scheme, StringComparison.OrdinalIgnoreCase)
-                || string.IsNullOrEmpty(header.Parameter))
-            {
-                return false;
-            }
-
-            byte[] supplied;
-            try
-            {
-                supplied = Convert.FromBase64String(header.Parameter);
-            }
-            catch (FormatException)
-            {
-                return false;
-            }
-
-            return CryptographicOperations.FixedTimeEquals(supplied, Encoding.UTF8.GetBytes($"{username}:{password}"));
-        }
-
         /// <summary>
         /// Make an outbound call with ElevenLabs AI agent
         /// POST /call/make
         ///
-        /// Requires HTTP Basic Auth with CALL_API_USERNAME and CALL_API_PASSWORD.
+        /// Protected by [Authorize]: HTTP Basic Auth against the project's access key pair or an
+        /// ADMIN_USER/ADMIN_PASSWORD pair. The runtime fails closed with neither configured.
         ///
         /// Request body:
         /// {
@@ -65,15 +32,10 @@ namespace SinchFunctions
         /// Sinch dials the customer first and only brings the agent up once somebody answers, so
         /// an unanswered number costs nothing on the ElevenLabs side.
         /// </summary>
+        [Authorize]
         [HttpPost("call/make")]
         public async Task<IActionResult> MakeOutboundCall([FromBody] OutboundCallRequest request)
         {
-            if (!CallerAuthorized())
-            {
-                Response.Headers.WWWAuthenticate = "Basic realm=\"11labs-leadgen\"";
-                return Unauthorized(new { success = false, error = "Unauthorized" });
-            }
-
             if (request == null || string.IsNullOrEmpty(request.PhoneNumber))
             {
                 return BadRequest(new { success = false, error = "Phone number is required" });

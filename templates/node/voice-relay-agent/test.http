@@ -7,6 +7,10 @@
 GET {{host}}/conversations
 Authorization: Basic YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
 
+### Call dashboard — same auth as /conversations
+GET {{host}}/dashboard
+Authorization: Basic YWRtaW46bG9jYWwtZGV2LXBhc3N3b3Jk
+
 ### call.incoming — inbound call, expect a plan that answers and dials the media leg
 POST {{host}}/voiceWebhook
 Content-Type: application/json

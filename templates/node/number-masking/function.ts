@@ -56,17 +56,16 @@ export default {
    * POST /mask - Create masking session with bidirectional cache entries
    */
   async mask(context: FunctionContext, request: FunctionRequest) {
-    const { numberA, numberB, sinchNumber: bodySinchNumber } = request.body as {
+    const { numberA, numberB, sinchNumber } = request.body as {
       numberA?: string;
       numberB?: string;
       sinchNumber?: string;
     };
-    const sinchNumber = bodySinchNumber || context.config.getVariable('SINCH_NUMBER', '+15558881234');
 
-    if (!numberA || !numberB) {
+    if (!numberA || !numberB || !sinchNumber) {
       return {
         statusCode: 400,
-        body: { error: 'numberA and numberB are required' }
+        body: { error: 'numberA, numberB and sinchNumber are required' }
       };
     }
 
@@ -94,17 +93,16 @@ export default {
    * DELETE /deleteMask?numberA={numberA}&numberB={numberB} - Delete masking session
    */
   async deleteMask(context: FunctionContext, request: FunctionRequest) {
-    const { numberA, numberB, sinchNumber: querySinchNumber } = request.params as {
+    const { numberA, numberB, sinchNumber } = request.params as {
       numberA?: string;
       numberB?: string;
       sinchNumber?: string;
     };
-    const sinchNumber = querySinchNumber || context.config.getVariable('SINCH_NUMBER', '+15558881234');
 
-    if (!numberA || !numberB) {
+    if (!numberA || !numberB || !sinchNumber) {
       return {
         statusCode: 400,
-        body: { error: 'numberA and numberB are required' }
+        body: { error: 'numberA, numberB and sinchNumber are required' }
       };
     }
 

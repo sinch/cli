@@ -14,28 +14,36 @@ With `ELEVENLABS_AUTO_CONFIGURE` left at `true` the function imports the SIP tru
 | `ELEVENLABS_AUTO_CONFIGURE` | variable | no, defaults to `true` | Configures the ElevenLabs integration on startup. Set it to `false` only if you import SIP trunks into ElevenLabs yourself |
 | `ELEVENLABS_SIP_NUMBER` | variable | only with auto-configuration off | The number you imported into ElevenLabs, in E.164. It is the SIP user part ElevenLabs routes on, and the caller ID outbound calls present |
 | `VOICE_SERVICE_ID` | variable | no | Voice v2 service that owns the calls. Set it and a correctly signed `call.*` webhook from any other service is refused |
+| `ADMIN_USER` | variable | no | Username for a separate HTTP Basic Auth login to `POST /call/make`, alongside the project's own API credentials |
 | `ELEVENLABS_API_KEY` | secret | yes | ElevenLabs API key from elevenlabs.io, starts with `sk_` |
-| `CALL_API_USERNAME` | variable | yes | Username callers must send as HTTP Basic Auth to `POST /call/make` |
-| `CALL_API_PASSWORD` | secret | yes | Password paired with `CALL_API_USERNAME` |
+| `ADMIN_PASSWORD` | secret | no | Password paired with `ADMIN_USER` |
 
 Auto-configuration records the imported number, so nothing else is needed while it is on. Turn it off and the function has no number to dial ElevenLabs on: set `ELEVENLABS_SIP_NUMBER` to the number you imported yourself, or `/call/make` answers 500 and inbound callers hear that the service is not configured.
 
-Placing a call also needs the project Access Key pair — `PROJECT_ID`, `PROJECT_ID_API_KEY` and `PROJECT_ID_API_SECRET`. A deployed function is given them by the platform.
-
-The variables live in `appsettings.json`. The API key and the call API password are secrets and belong in user-secrets instead:
+The variables live in `appsettings.json`. The API key is a secret and belongs in user-secrets instead:
 
 ```bash
 dotnet user-secrets set "ELEVENLABS_API_KEY" "sk_your_api_key_here"
-dotnet user-secrets set "CALL_API_PASSWORD" "a_long_random_password"
 ```
 
-`sinch functions deploy` reads them from user-secrets and stores them as deployment secrets.
+`sinch functions deploy` reads it from user-secrets and stores it as a deployment secret.
+
+## Authentication
+
+`POST /call/make` is guarded by `[Authorize]`, the runtime's standard admin pattern. It accepts HTTP Basic Auth against either the project's own Access Key pair (`PROJECT_ID_API_KEY`/`PROJECT_ID_API_SECRET`, given to every deployed function by the platform) or an `ADMIN_USER`/`ADMIN_PASSWORD` pair the function sets for a separate human login. The runtime fails closed: with neither credential pair configured — locally or deployed — the route is never authenticated, so an unconfigured deployment cannot place calls. A browser hitting the route without credentials is bounced to the runtime's built-in `/login` page; anything else (curl, a script) gets a 401 with no `WWW-Authenticate` challenge.
+
+For local development, set an admin pair to exercise the endpoint before a project key pair exists:
+
+```bash
+dotnet user-secrets set "ADMIN_USER" "admin"
+dotnet user-secrets set "ADMIN_PASSWORD" "local-dev-password"
+```
 
 ## Endpoints
 
 ### POST /call/make
 
-Places a call. The endpoint is protected by HTTP Basic Auth: send `CALL_API_USERNAME` and `CALL_API_PASSWORD` as the credentials, or the request is answered with 401 and a `WWW-Authenticate` challenge. Until both settings hold a value the endpoint refuses every request, so an unconfigured deployment cannot place calls.
+Places a call. The endpoint is protected by `[Authorize]` — send the project's Access Key pair or an `ADMIN_USER`/`ADMIN_PASSWORD` pair as HTTP Basic Auth credentials, or the request is answered with 401. See [Authentication](#authentication).
 
 `phoneNumber` is required and must be E.164; a leading `+` is added if the value starts with a digit. `variables` is optional and carries the per-call facts the agent should know.
 
@@ -101,7 +109,7 @@ The dev server listens on port 3000. `test.http` holds ready-made requests for e
 
 ```bash
 curl -X POST http://localhost:3000/call/make \
-  -u "$CALL_API_USERNAME:$CALL_API_PASSWORD" \
+  -u admin:local-dev-password \
   -H "Content-Type: application/json" \
   -d '{"phoneNumber": "+15551234567", "variables": {"customer_name": "John Doe"}}'
 ```

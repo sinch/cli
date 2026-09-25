@@ -39,10 +39,10 @@
       "description": "Voice v2 service that owns the calls. Set it and a correctly signed call.* webhook from any other service is refused",
       "required": false
     },
-    "CALL_API_USERNAME": {
-      "label": "API username",
-      "description": "Username callers must send as HTTP Basic Auth to POST /call/make",
-      "required": true
+    "ADMIN_USER": {
+      "label": "Admin username",
+      "description": "Username for HTTP Basic Auth on POST /call/make, separate from the project's own API credentials",
+      "required": false
     }
   },
   "secrets": {
@@ -52,10 +52,10 @@
       "link": { "url": "https://elevenlabs.io/docs/api-reference/authentication", "label": "Get your ElevenLabs API key" },
       "required": true
     },
-    "CALL_API_PASSWORD": {
-      "label": "Call API password",
-      "description": "Password paired with CALL_API_USERNAME",
-      "required": true
+    "ADMIN_PASSWORD": {
+      "label": "Admin password",
+      "description": "Password paired with ADMIN_USER",
+      "required": false
     }
   },
   "endpoints": [

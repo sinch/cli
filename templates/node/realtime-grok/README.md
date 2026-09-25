@@ -25,6 +25,7 @@ by `realtimeAgent()` itself, not declared here.
 | `POST /voiceWebhook` | Voice API v2 call lifecycle — `call.incoming` answers and dials the `/stream` leg |
 | `WEBSOCKET /stream` | Audio leg bridged to the caller and to the Grok Realtime session |
 | `GET /conversations` | Last 20 saved call transcripts. Protected by Basic Auth or the login page, against the project key/secret or `ADMIN_USER`/`ADMIN_PASSWORD` |
+| `GET /dashboard` | Call dashboard — latency, dead air, and outcome for the last 20 saved calls. Same auth as `/conversations` |
 
 ## Configuration
 
@@ -33,6 +34,8 @@ by `realtimeAgent()` itself, not declared here.
 | `VOICE_SERVICE_ID` | Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function. |
 | `TRANSFER_TO` | Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers. |
 | `XAI_API_KEY` (secret) | xAI API key with Realtime API access |
+| `ADMIN_USER` | Username for `/dashboard` and `/conversations`. Defaults to `admin`. |
+| `ADMIN_PASSWORD` (secret) | Password for `/dashboard` and `/conversations`. |
 
 `STREAM_URL` is the WebSocket URL the platform is told to dial. Deployed, it is derived from `FUNCTION_NAME` and `API_URL` and needs no setting. Locally neither is set, so export `STREAM_URL` with the tunnel URL `sinch functions dev` prints — without it `call.incoming` fails with "Cannot determine stream URL".
 

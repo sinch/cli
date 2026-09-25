@@ -7,6 +7,7 @@
     "needs": "A Google AI Studio account and API key with Gemini Live access."
   },
   "runtime": "csharp",
+  "shared": "realtime",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "google", "gemini", "realtime"],
   "difficulty": "intermediate",
@@ -32,6 +33,13 @@
       "description": "Longest a call can last, in seconds. Defaults to 1800 (30 minutes)",
       "required": false,
       "advanced": true
+    },
+    "ADMIN_USER": {
+      "label": "Dashboard username",
+      "description": "Username for the /dashboard and /conversations pages.",
+      "default": "admin",
+      "required": false,
+      "advanced": true
     }
   },
   "secrets": {
@@ -42,6 +50,11 @@
         "url": "https://ai.google.dev",
         "label": "Get your Google AI API key"
       },
+      "required": true
+    },
+    "ADMIN_PASSWORD": {
+      "label": "Dashboard password",
+      "description": "Password for the /dashboard and /conversations pages.",
       "required": true
     }
   },
@@ -60,6 +73,11 @@
       "path": "/conversations",
       "method": "GET",
       "description": "Last 20 saved call transcripts, newest first. Protected by [Authorize] (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "description": "Call dashboard: latency, dead air, and outcome for the last 20 saved calls. Protected by [Authorize] (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
     }
   ]
 }

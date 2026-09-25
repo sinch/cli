@@ -18,11 +18,6 @@
     "VOICE_SERVICE_ID": {
       "label": "Voice service",
       "description": "Voice API v2 service that delivers call.* webhooks to this function"
-    },
-    "SINCH_NUMBER": {
-      "label": "Masking number",
-      "description": "The Sinch number used for masking calls, unless the request specifies one",
-      "default": "+15558881234"
     }
   },
   "secrets": {},

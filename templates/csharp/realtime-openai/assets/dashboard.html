@@ -1,0 +1,448 @@
+<title>__FUNCTION_NAME__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#FAF8F5; --surface:#FFFFFF; --sunk:#F3F0EB; --ink:#0B0D0E; --muted:#4B575E; --faint:#8F9AA1; --line:#E6EBED;
+  --accent:#1860F0; --accent-soft:#E6EEFE;
+  --stt:#A9C3F9; --llm:#1860F0; --tool:#E0B400; --tts:#7A8A94; --human:#D9D3C9;
+  --good:#1E8A4C; --bad:#C2372B; --bad-soft:#FBE7E4; --honey:#FFE97A;
+  --sans:"Host Grotesk",Arial,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0F1216; --surface:#171B21; --sunk:#12161B; --ink:#F2F4F5; --muted:#A3AEB5; --faint:#6E7A83; --line:#262C33;
+  --accent:#6A9BFA; --accent-soft:#1A2743;
+  --stt:#34507F; --llm:#6A9BFA; --tool:#FFD93D; --tts:#56606A; --human:#3A3630;
+  --good:#4CC486; --bad:#F07A6A; --bad-soft:#3A1F1C; --honey:#6B5A12;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0F1216; --surface:#171B21; --sunk:#12161B; --ink:#F2F4F5; --muted:#A3AEB5; --faint:#6E7A83; --line:#262C33;
+  --accent:#6A9BFA; --accent-soft:#1A2743;
+  --stt:#34507F; --llm:#6A9BFA; --tool:#FFD93D; --tts:#56606A; --human:#3A3630;
+  --good:#4CC486; --bad:#F07A6A; --bad-soft:#3A1F1C; --honey:#6B5A12;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;padding-inline:16px;margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+main{max-width:1180px;margin:0 auto;padding-block:24px 48px;display:grid;gap:20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:22px;letter-spacing:-.02em;margin:0;font-weight:600}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:2px}
+.kpi .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.kpi .v{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted)}
+.kpi.alert{border-color:var(--bad);background:var(--bad-soft)}
+.kpi.alert .v{color:var(--bad)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.panel h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0;font-weight:600}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend i.est{background-image:repeating-linear-gradient(135deg,transparent 0 2px,rgba(255,255,255,.55) 2px 4px)}
+
+.split{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+
+.calls{list-style:none;margin:0;padding:6px}
+.calls button{width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 10px 10px 16px;cursor:pointer;display:grid;gap:3px;position:relative}
+.calls button::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--good)}
+.calls button.bad::before{background:var(--bad)}
+.calls button:hover{background:var(--sunk)}
+.calls button[aria-current="true"]{background:var(--accent-soft)}
+.r1{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px;min-width:0}
+.r2{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.pill{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+
+.detail{display:grid}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.totals div{background:var(--surface);padding:10px 16px;display:grid}
+.totals span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.totals b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.chart-wrap{padding:12px 16px 4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.chart{width:100%;min-width:520px;height:auto;display:block}
+.chart text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.chart .grid{stroke:var(--line)}
+
+.timeline{list-style:none;margin:0;padding:16px;display:grid;gap:8px}
+.turn{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:start}
+.turn .t{font-family:var(--mono);font-size:12px;color:var(--faint);padding-top:9px}
+.bubble{border-radius:10px;padding:9px 12px;max-width:64ch}
+.user .bubble{background:var(--sunk);border:1px solid var(--line)}
+.agent .bubble{background:var(--accent-soft)}
+.who{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.who .mono{letter-spacing:0;text-transform:none}
+.tool .bubble{border:1px dashed var(--line);font-family:var(--mono);font-size:12px;color:var(--muted);padding:5px 10px}
+.silence{grid-column:2;display:grid;gap:4px;padding:2px 0 4px}
+.silence .lbl{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.silence .lbl b{font-family:var(--mono);font-weight:500;color:var(--ink);font-size:14px}
+.silence.slow .lbl b{color:var(--bad)}
+.silence .parts{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--sunk);max-width:440px}
+.bar span{display:block;height:100%}
+.bar span.est{background-image:repeating-linear-gradient(135deg,transparent 0 2px,rgba(255,255,255,.55) 2px 4px)}
+.noreply{grid-column:2;font-size:13px;color:var(--bad)}
+.empty{padding:32px 16px;color:var(--muted);text-align:center}
+.foot{font-size:12px;color:var(--muted);max-width:90ch;margin:0}
+</style>
+
+<main>
+  <header class="top">
+    <div class="brand">
+      <svg width="40" height="24" viewBox="0 0 46 28" fill="none" aria-hidden="true" style="color:var(--ink)"><path d="M 40.7 7.63 C 42.35 8.23 43.76 9.31 44.77 10.75 C 45.78 12.19 46.32 13.89 46.33 15.65 C 46.35 17.41 45.83 19.11 44.83 20.56 C 43.84 22.01 42.44 23.11 40.79 23.73 C 37.96 24.83 34.62 24.44 31.4 22.63 L 29.42 21.48 C 28.94 21.99 28.4 22.43 27.82 22.81 L 19.99 27.38 L 19.99 22.84 L 31.71 15.98 L 31.62 16.75 C 31.57 17.2 31.48 17.65 31.35 18.08 L 33.34 19.22 C 36.1 20.79 38.14 20.55 39.36 20.07 C 40.02 19.82 40.62 19.43 41.1 18.93 C 41.58 18.43 41.95 17.81 42.17 17.15 C 42.33 16.68 42.4 16.17 42.4 15.67 C 42.4 14.7 42.11 13.78 41.55 13 C 41 12.21 40.22 11.63 39.32 11.31 C 38.08 10.84 36.04 10.63 33.29 12.23 L 15.7 22.53 L 15.67 22.55 C 13.68 23.72 11.59 24.34 9.61 24.35 C 8.48 24.36 7.36 24.16 6.3 23.77 C 4.2 23 2.51 21.47 1.53 19.46 C 0.55 17.45 0.39 15.18 1.07 13.05 C 1.48 11.84 2.15 10.71 3.03 9.79 C 3.91 8.86 5.01 8.13 6.2 7.68 C 9.05 6.56 12.38 6.95 15.58 8.78 L 17.57 9.92 C 18.05 9.41 18.59 8.97 19.18 8.59 L 19.6 8.34 L 16.57 6.63 C 16.16 6.35 15.87 5.93 15.76 5.45 C 15.64 4.97 15.72 4.46 15.96 4.03 C 16.2 3.6 16.6 3.28 17.07 3.13 C 17.54 2.98 18.05 3.01 18.5 3.22 L 23.49 6.07 L 28.36 3.24 C 28.82 3.02 29.32 2.99 29.79 3.13 C 30.27 3.28 30.66 3.59 30.91 4.01 C 31.16 4.44 31.24 4.94 31.14 5.42 C 31.03 5.9 30.75 6.33 30.35 6.61 L 15.28 15.32 L 15.38 14.54 C 15.44 14.13 15.52 13.72 15.64 13.32 L 13.65 12.18 C 10.89 10.61 8.85 10.85 7.63 11.33 C 6.72 11.67 5.95 12.26 5.41 13.05 C 4.86 13.84 4.57 14.77 4.58 15.73 C 4.58 16.69 4.88 17.61 5.44 18.4 C 5.99 19.18 6.77 19.77 7.67 20.09 C 8.91 20.56 10.95 20.77 13.69 19.17 L 31.33 8.85 C 33.31 7.68 35.41 7.06 37.38 7.05 C 38.52 7.04 39.63 7.24 40.7 7.63 Z" fill="currentColor"/></svg>
+      <div><span class="eyebrow">Sinch Functions</span><h1>__FUNCTION_NAME__</h1><p>Call dashboard · last 20 calls</p></div>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="Summary" id="kpis"></section>
+
+  <div class="split" id="app" hidden>
+    <section class="panel" aria-label="Calls">
+      <div class="head"><h2>Calls</h2><span class="legend">newest first</span></div>
+      <ul class="calls" id="calls"></ul>
+    </section>
+
+    <section class="panel detail" aria-label="Call detail">
+      <div class="head"><h2 id="callTitle">Call</h2><span class="legend mono" id="callId"></span></div>
+      <div class="totals" id="totals"></div>
+      <div class="head" style="border-bottom:0;padding-bottom:0">
+        <h2>Dead air per turn</h2>
+        <div class="legend">
+          <span><i class="est" style="background-color:var(--stt)"></i>Speech recognition</span>
+          <span><i style="background:var(--llm)"></i>Model</span>
+          <span><i style="background:var(--tool)"></i>Tools</span>
+          <span><i class="est" style="background-color:var(--tts)"></i>First audio</span>
+          <span><i class="est" style="background-color:var(--human)"></i>Caller reacting</span>
+        </div>
+      </div>
+      <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 720 190" role="img" aria-label="Dead air before each reply in the selected call"></svg></div>
+      <ol class="timeline" id="timeline"></ol>
+    </section>
+  </div>
+
+  <p class="empty" id="empty" hidden>No calls saved yet. Call the number connected to this function, then reload.</p>
+
+  <p class="foot"><b>Dead air</b> is the silence between one side finishing and the other side starting. Before the agent replies, it covers speech recognition finishing, the model composing a reply, any tools it calls, and audio starting to play. Before the caller replies, it's how long they take to start talking again. Solid bars come from timestamps the call actually recorded; striped bars are estimates used where a timestamp wasn't available. <b>Estimated cost</b> is a rough number from token and audio counts, not a bill — check your provider's own usage dashboard for the real amount.</p>
+</main>
+
+<script>
+// Timing estimates used only where the saved call is missing the real timestamp.
+const EST = { endpoint: 0.7, ttsFirst: 0.3, agentWps: 2.7, callerWps: 2.5 };
+
+// Rough cost estimate only — not a real bill. Edit these to match your own provider's pricing;
+// $ per 1,000 tokens and $ per minute of audio, keyed by the provider name saved on the call and
+// (optionally) its model. A provider with no "model" entry falls back to its "default" prices.
+const PRICE_TABLE = {
+  openai: { default: { inputPer1k: 0.005, outputPer1k: 0.02, audioPerMin: 0.06 } },
+  grok: { default: { inputPer1k: 0.005, outputPer1k: 0.015, audioPerMin: 0.05 } },
+  gemini: { default: { inputPer1k: 0.0035, outputPer1k: 0.0105, audioPerMin: 0.03 } },
+  deepgram: { default: { inputPer1k: 0, outputPer1k: 0, audioPerMin: 0.0059 } },
+  'voice-relay': { default: { inputPer1k: 0.0025, outputPer1k: 0.01, audioPerMin: 0 } },
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const words = s => (String(s).trim().match(/\S+/g) || ['']).length;
+const f1 = x => x.toFixed(1) + " s";
+const f2 = x => x.toFixed(2) + " s";
+const toMs = iso => { const t = Date.parse(iso); return Number.isNaN(t) ? null : t; };
+
+/** Derive each agent turn's "hears audio" window, real or estimated. */
+function agentWindow(t) {
+  const startReal = toMs(t.playbackStartAt);
+  const startMs = startReal ?? (toMs(t.timestamp) + EST.ttsFirst * 1000);
+  const endReal = toMs(t.playbackEndAt);
+  const endMs = endReal ?? (startMs + (words(t.text) / EST.agentWps) * 1000);
+  return { startMs, endMs, startEstimated: startReal == null, endEstimated: endReal == null };
+}
+
+/** Derive each caller turn's "was speaking" window, real or estimated. */
+function userWindow(t) {
+  const endReal = toMs(t.speechEndAt);
+  const endMs = endReal ?? (toMs(t.timestamp) - EST.endpoint * 1000);
+  const startReal = toMs(t.speechStartAt);
+  const startMs = startReal ?? (endMs - (words(t.text) / EST.callerWps) * 1000);
+  return { startMs, endMs, startEstimated: startReal == null, endEstimated: endReal == null };
+}
+
+/** Walk one call's transcript, pairing each reply with the dead air before it. */
+function analyse(call) {
+  const turns = [];
+  const gaps = [];
+  let agentTalkMs = 0, callerTalkMs = 0;
+  let lastUserEnd = null;   // { ms, estimated }
+  let lastAgentEnd = null;  // { ms, estimated }
+  let pendingTools = [];    // tool entries since the last reply, real latencyMs each
+
+  (call.transcript || []).forEach((t) => {
+    if (t.role === 'tool') {
+      pendingTools.push(t);
+      turns.push({ ...t });
+      return;
+    }
+    if (t.role === 'user') {
+      const w = userWindow(t);
+      const r = { ...t, startMs: w.startMs, endMs: w.endMs };
+      callerTalkMs += w.endMs - w.startMs;
+      if (lastAgentEnd) {
+        const totalMs = Math.max(0, w.startMs - lastAgentEnd.ms);
+        r.reactionMs = totalMs;
+        r.reactionEstimated = w.startEstimated || lastAgentEnd.estimated;
+        gaps.push({ who: 'caller', totalMs, estimated: r.reactionEstimated, parts: [['human', totalMs, true]] });
+      } else {
+        r.noreply = false; // set below once we know whether an agent turn ever follows
+      }
+      lastUserEnd = { ms: w.endMs, estimated: w.endEstimated };
+      lastAgentEnd = null;
+      pendingTools = [];
+      turns.push(r);
+      return;
+    }
+    // agent
+    const w = agentWindow(t);
+    const r = { ...t, startMs: w.startMs, endMs: w.endMs };
+    agentTalkMs += w.endMs - w.startMs;
+    if (lastUserEnd) {
+      const totalMs = Math.max(0, w.startMs - lastUserEnd.ms);
+      const sttMs = lastUserEnd.estimated ? EST.endpoint * 1000 : 0;
+      const ttsMs = w.startEstimated ? EST.ttsFirst * 1000 : 0;
+      const toolMs = pendingTools.reduce((a, p) => a + (p.latencyMs || 0), 0);
+      const modelMs = Math.max(0, totalMs - sttMs - ttsMs - toolMs);
+      const parts = [
+        ['stt', sttMs / 1000, true],
+        ...pendingTools.map((p) => ['tool', (p.latencyMs || 0) / 1000, false]),
+        ['llm', modelMs / 1000, false],
+        ['tts', ttsMs / 1000, true],
+      ];
+      r.waitMs = totalMs;
+      r.waitEstimated = lastUserEnd.estimated || w.startEstimated;
+      r.parts = parts;
+      gaps.push({ who: 'agent', totalMs, estimated: r.waitEstimated, parts });
+    }
+    lastAgentEnd = { ms: w.endMs, estimated: w.endEstimated };
+    lastUserEnd = null;
+    pendingTools = [];
+    turns.push(r);
+  });
+
+  // A caller turn with no agent reply before the call ends (or before their next turn) is unanswered.
+  for (let i = 0; i < turns.length; i++) {
+    if (turns[i].role !== 'user') continue;
+    let answered = false;
+    for (let j = i + 1; j < turns.length; j++) {
+      if (turns[j].role === 'user') break;
+      if (turns[j].role === 'agent') { answered = true; break; }
+    }
+    turns[i].noreply = !answered;
+  }
+
+  return { turns, gaps, agentTalkMs, callerTalkMs };
+}
+
+/** Estimated $ cost for one call's usage, from PRICE_TABLE, or null when usage/prices aren't known. */
+function estimateCost(call) {
+  const u = call.usage;
+  if (!u) return null;
+  const prices = PRICE_TABLE[call.provider];
+  const p = prices && (prices[call.model] || prices.default);
+  if (!p) return null;
+  const inCost = ((u.inputTokens || 0) / 1000) * p.inputPer1k;
+  const outCost = ((u.outputTokens || 0) / 1000) * p.outputPer1k;
+  const audioCost = ((u.audioSeconds || 0) / 60) * p.audioPerMin;
+  return inCost + outCost + audioCost;
+}
+
+const fUsd = (n) => '$' + n.toFixed(n < 1 ? 4 : 2);
+
+/** Short label for the calls list — never the full tool message, which can run long. */
+function outcome(a) {
+  const lastTool = [...a.turns].reverse().find((t) => t.role === 'tool' && t.result && typeof t.result === 'object');
+  if (lastTool) {
+    const r = lastTool.result;
+    const id = r.confirmation_id || r.confirmationId || r.id;
+    if (id) return `Booked ${id}`;
+    if (r.success === false) return `${lastTool.tool || 'Tool'} failed`;
+    if (lastTool.tool) return String(lastTool.tool).replace(/_/g, ' ');
+  }
+  return a.turns.some((t) => t.role === 'agent') ? 'Completed' : 'No reply';
+}
+
+function callDurationMs(call) {
+  const start = toMs(call.startedAt);
+  const end = toMs(call.endedAt);
+  if (start != null && end != null) return Math.max(0, end - start);
+  const first = call.transcript && call.transcript[0];
+  const firstMs = first ? toMs(first.timestamp) : null;
+  return end != null && firstMs != null ? Math.max(0, end - firstMs) : 0;
+}
+
+let CALLS = [];
+
+function renderKpis() {
+  const waits = [];
+  let bad = 0;
+  let totalCost = null;
+  CALLS.forEach((c) => {
+    const a = analyse(c);
+    a.gaps.filter((g) => g.who === 'agent').forEach((g) => waits.push(g.totalMs / 1000));
+    if (!a.turns.some((t) => t.role === 'agent')) bad++;
+    const cost = estimateCost(c);
+    if (cost != null) totalCost = (totalCost ?? 0) + cost;
+  });
+  waits.sort((x, y) => x - y);
+  const med = waits.length ? waits[Math.floor((waits.length - 1) / 2)] : 0;
+  const costTile = totalCost != null
+    ? `<div class="kpi"><span class="k">Estimated cost</span><span class="v">${fUsd(totalCost)}</span><span class="s">last 20 calls · edit PRICE_TABLE for your rates</span></div>`
+    : '';
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><span class="k">Calls</span><span class="v">${CALLS.length}</span><span class="s">last 20 saved</span></div>
+    <div class="kpi"><span class="k">Caller waits (median)</span><span class="v">${waits.length ? f1(med) : '—'}</span><span class="s">caller stops → hears the agent</span></div>
+    <div class="kpi"><span class="k">Longest wait</span><span class="v">${waits.length ? f1(waits[waits.length - 1]) : '—'}</span><span class="s">across all saved calls</span></div>
+    <div class="kpi ${bad ? 'alert' : ''}"><span class="k">Unanswered calls</span><span class="v">${bad}</span><span class="s">caller spoke, agent never replied</span></div>
+    ${costTile}`;
+}
+
+function renderCalls(sel) {
+  document.getElementById('calls').innerHTML = CALLS.map((c, i) => {
+    const a = analyse(c);
+    const ok = a.turns.some((t) => t.role === 'agent');
+    const out = outcome(a);
+    const durS = callDurationMs(c) / 1000;
+    const start = toMs(c.startedAt) || toMs(c.endedAt);
+    const startLabel = start ? new Date(start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+    const callerTurns = c.transcript ? c.transcript.filter((t) => t.role === 'user').length : 0;
+    return `<li><button type="button" data-i="${i}" class="${ok ? '' : 'bad'}" aria-current="${i === sel}">
+      <span class="r1"><span class="mono">${esc(startLabel)}</span><span class="pill ${ok ? 'ok' : 'bad'}">${esc(out)}</span></span>
+      <span class="r2"><span class="mono">${esc((c.callId || '').slice(0, 10) || '—')}…</span><span>${durS.toFixed(0)} s · ${callerTurns} caller turns</span></span></button></li>`;
+  }).join('');
+}
+
+function bar(parts, max) {
+  return `<div class="bar">${parts.map(([k, s, est]) => s > 0
+    ? `<span class="${est ? 'est' : ''}" style="width:${Math.max(s / max * 100, 0.8)}%;background-color:var(--${k})" title="${k} ${f2(s)}"></span>`
+    : '').join('')}</div>`;
+}
+
+function renderChart(a) {
+  const svg = document.getElementById('chart');
+  const g = a.gaps;
+  if (!g.length) { svg.innerHTML = `<text x="360" y="95" text-anchor="middle">No replies in this call</text>`; return; }
+  const W = 720, H = 190, L = 40, R = 12, T = 16, B = 28;
+  const max = Math.max(6, Math.ceil(Math.max(...g.map((x) => x.totalMs / 1000))));
+  const ih = H - T - B;
+  const y = (s) => T + ih - (s / max) * ih;
+  const step = (W - L - R) / Math.max(g.length, 4), bw = Math.min(52, step * 0.55);
+  let s = '';
+  for (let v = 0; v <= max; v += 2) {
+    s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}s</text>`;
+  }
+  s += `<defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="rgba(255,255,255,.5)"/></pattern></defs>`;
+  g.forEach((gap, i) => {
+    const x = L + step * i + (step - bw) / 2;
+    let acc = 0;
+    gap.parts.forEach(([k, v, est]) => {
+      if (v <= 0) return;
+      const h = (v / max) * ih;
+      s += `<rect x="${x}" y="${y(acc + v)}" width="${bw}" height="${h}" fill="var(--${k})"/>`;
+      if (est) s += `<rect x="${x}" y="${y(acc + v)}" width="${bw}" height="${h}" fill="url(#hatch)"/>`;
+      acc += v;
+    });
+    const total = gap.totalMs / 1000;
+    s += `<text x="${x + bw / 2}" y="${y(total) - 5}" text-anchor="middle" style="fill:var(--ink)">${total.toFixed(1)}</text>`;
+    s += `<text x="${x + bw / 2}" y="${H - 9}" text-anchor="middle">${gap.who === 'agent' ? 'agent' : 'caller'}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+function clockLabel(ms) {
+  if (ms == null || Number.isNaN(ms)) return '—';
+  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function renderCall(i) {
+  const c = CALLS[i], a = analyse(c);
+  document.getElementById('callTitle').textContent = 'Call at ' + (toMs(c.startedAt) ? new Date(toMs(c.startedAt)).toLocaleTimeString() : '—');
+  document.getElementById('callId').textContent = c.callId || '';
+  const waitMs = a.gaps.filter((g) => g.who === 'agent').reduce((x, g) => x + g.totalMs, 0);
+  const u = c.usage;
+  const cost = estimateCost(c);
+  const usageCells = u
+    ? `
+    <div><span>Tokens in / out</span><b>${u.inputTokens ?? '—'} / ${u.outputTokens ?? '—'}</b></div>
+    <div><span>Audio</span><b>${u.audioSeconds != null ? u.audioSeconds.toFixed(0) + ' s' : '—'}</b></div>
+    <div><span>Estimated cost</span><b>${cost != null ? fUsd(cost) : '—'}</b></div>`
+    : '';
+  document.getElementById('totals').innerHTML = `
+    <div><span>Call length</span><b>${(callDurationMs(c) / 1000).toFixed(0)} s</b></div>
+    <div><span>Agent talking</span><b>${f1(a.agentTalkMs / 1000)}</b></div>
+    <div><span>Caller talking</span><b>${f1(a.callerTalkMs / 1000)}</b></div>
+    <div><span>Caller waiting</span><b>${f1(waitMs / 1000)}</b></div>${usageCells}`;
+  renderChart(a);
+  const max = 6;
+  document.getElementById('timeline').innerHTML = a.turns.map((t) => {
+    let pre = '';
+    if (t.role === 'agent' && t.waitMs !== undefined) {
+      const slow = t.waitMs / 1000 > 2.5;
+      pre = `<li class="turn"><span></span><div class="silence${slow ? ' slow' : ''}">
+        <span class="lbl">Dead air <b>${f2(t.waitMs / 1000)}</b> before the caller hears the agent</span>
+        ${bar(t.parts, max)}</div></li>`;
+    }
+    if (t.role === 'user' && t.reactionMs !== undefined) {
+      pre = `<li class="turn"><span></span><div class="silence">
+        <span class="lbl">Dead air <b>${f2(t.reactionMs / 1000)}</b> before the caller answers</span>
+        ${bar([['human', t.reactionMs / 1000, true]], max)}</div></li>`;
+    }
+    const who = { user: 'Caller', agent: 'Agent' }[t.role];
+    const badges = t.role === 'agent'
+      ? [
+          t.interrupted ? '<span class="mono">interrupted</span>' : '',
+          t.delegationMs != null ? `<span class="mono">model thinking ${t.delegationMs} ms</span>` : '',
+        ].filter(Boolean).join(' ')
+      : '';
+    const body = t.role === 'tool'
+      ? `<div class="bubble">${esc(t.tool || t.text)}${t.latencyMs != null ? ` · ${t.latencyMs} ms` : ''}</div>`
+      : `<div class="bubble"><div class="who"><span>${who}</span>${badges}</div>${esc(t.text)}</div>`;
+    const nr = t.noreply ? `<li class="turn"><span></span><span class="noreply">No reply</span></li>` : '';
+    return `${pre}<li class="turn ${t.role}"><span class="t">${clockLabel(t.startMs || Date.parse(t.timestamp))}</span>${body}</li>${nr}`;
+  }).join('');
+}
+
+let sel = 0;
+document.getElementById('calls').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  sel = +b.dataset.i;
+  renderCalls(sel);
+  renderCall(sel);
+});
+
+fetch('/conversations', { credentials: 'same-origin' })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+  .then((data) => {
+    CALLS = (Array.isArray(data) ? data : []).slice().reverse(); // newest first
+    if (!CALLS.length) {
+      document.getElementById('empty').hidden = false;
+      return;
+    }
+    document.getElementById('app').hidden = false;
+    renderKpis();
+    renderCalls(sel);
+    renderCall(sel);
+  })
+  .catch((err) => {
+    document.getElementById('empty').hidden = false;
+    document.getElementById('empty').textContent = 'Could not load calls: ' + err.message;
+  });
+</script>

@@ -7,6 +7,7 @@
     "needs": "An xAI account with Realtime API access."
   },
   "runtime": "node",
+  "shared": "realtime",
   "category": "voice",
   "tags": ["voice", "voice-v2", "ai", "xai", "grok", "realtime", "benchmark"],
   "difficulty": "intermediate",
@@ -26,6 +27,13 @@
       "description": "Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers.",
       "required": false,
       "advanced": true
+    },
+    "ADMIN_USER": {
+      "label": "Dashboard username",
+      "description": "Username for the /dashboard and /conversations pages.",
+      "default": "admin",
+      "required": false,
+      "advanced": true
     }
   },
   "secrets": {
@@ -33,6 +41,11 @@
       "label": "xAI API key",
       "description": "xAI API key with Realtime API access",
       "link": { "url": "https://docs.x.ai/docs/guides/voice/agent", "label": "xAI voice agent guide" },
+      "required": true
+    },
+    "ADMIN_PASSWORD": {
+      "label": "Dashboard password",
+      "description": "Password for the /dashboard and /conversations pages.",
       "required": true
     }
   },
@@ -51,6 +64,11 @@
       "path": "/conversations",
       "method": "GET",
       "description": "Last 20 saved call transcripts. Protected by Basic Auth (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "description": "Call dashboard: latency, dead air, and outcome for the last 20 saved calls. Protected by Basic Auth or the branded login page (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
     }
   ]
 }

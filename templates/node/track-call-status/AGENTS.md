@@ -1,70 +1,98 @@
-# Sinch Function (Node.js) -- AI Assistant Instructions
+# Sinch Function (Node.js)
 
-## What This Is
+## What this is
 
-A Sinch Function: a serverless TypeScript function running on the Sinch Functions platform.
-Runtime: ESM + Node.js. Build: `tsc`. Entry point is auto-generated -- no HTTP server needed.
+A serverless TypeScript/ESM function running on the Sinch Functions platform. The runtime
+generates the HTTP entry point — do NOT create an Express app or call `app.listen()`. Build with
+`npm run build` (`tsc`); `npm run dev` runs it with hot reload.
 
-## Key APIs
+## Project layout
 
-Voice API v2 is what a new function is written against. One export, `voiceWebhook`, receives
-every `call.*` event.
+- `function.ts` -- your handlers (the only file the runtime loads)
+- `template.json` / `sinch.json` -- metadata, variables and secrets (scaffolded project only)
+- `.env` -- local variable values; secrets are set at deploy time, never committed
+- `package.json`, `tsconfig.json`, `runtime.json` -- shared base, don't need edits for most functions
 
-```typescript
-import { onCall } from '@sinch/functions-runtime/voice';
+## Handler model
 
-export const voiceWebhook = onCall({
-  incoming: (call, builder) =>
-    builder.answer().menu('main', {
-      prompt: 'Press 1 for sales, 2 for support.',
-      maxLength: 1,
-      options: {
-        '1': (c) => c.say('Connecting you to sales.').hangup(),
-        '2': (c) => c.say('Connecting you to support.').hangup(),
-      },
-      onFail: (c) => c.say('Goodbye.').hangup(),
-    }),
+Export named handlers from `function.ts`. Each request routes by name:
 
-  completed: (call) => {
-    console.log('call ended', call.callId);
-  },
-});
+- `export default { voiceWebhook, <routeName>(context, request) { ... }, ... }` -- an HTTP route
+  handler receives `(context: FunctionContext, request: FunctionRequest)` and returns
+  `{ statusCode, body }`. `request.body` / `request.params` carry the payload
+- `export const auth: string[] | '*' = ['routeName', 'default']` -- lists route names (or `'*'`
+  for all) that require Basic Auth against the project API key/secret, or the `ADMIN_USER` /
+  `ADMIN_PASSWORD` pair when set (browsers get a login page). Never add a Sinch voice or conversation
+  callback here — the platform signs and verifies those itself
+- Voice: `export const voiceWebhook = onCall({ ... })`, imported from
+  `@sinch/functions-runtime/voice`. Handlers are keyed by lifecycle stage: `incoming`, `answered`,
+  `manage`, `completed`, a `webhooks` map, `fallback`. Each is
+  `(call, builder, context, request?) => ...` -- `builder` is a `CommandBuilder` already primed
+  from `call`. Return the builder (`.build()` is optional) or return nothing to answer 204.
+  `builder.answer().say('...').hangup()` speaks and hangs up; `.menu('main', { prompt, options,
+  onFail })` builds a DTMF menu, or `.menu('main', (m) => m.prompt(...).match('1', ...))` when a
+  match needs a real regular expression
+- An inbound call reaches the function through a Voice v2 service named by `VOICE_SERVICE_ID`
+  (`sinch functions init` writes it to `.env`); `sinch functions deploy` points that service's
+  webhook at the function root
+- Messaging: export a `webhook` handler for Conversation API events
+
+## The context object
+
+Every handler's first argument is `FunctionContext`:
+
+- `context.config.getVariable('KEY', default?)` / `.requireVariable('KEY')` -- configuration
+- `context.config.getSecret('KEY', default?)` / `.requireSecret('KEY')` -- secrets. There is no
+  `context.config.get` -- read variables and secrets through these named methods, not `process.env`
+- `context.cache.get<T>(key)` / `.set(key, value, ttlSeconds?)` / `.has(key)` / `.delete(key)` /
+  `.extend(key, seconds)` / `.keys(pattern?)` / `.getMany(keys)` -- key-value cache with TTL.
+  In-memory locally, shared and persistent in production
+- `context.storage.write(key, data)` / `.read(key)` / `.list(prefix?)` / `.exists(key)` /
+  `.delete(key)` -- file/blob storage. Local filesystem locally, S3-backed in production
+- `context.database` -- a file path to a SQLite database (bring your own driver, e.g. `sql.js` or
+  `better-sqlite3`); a Litestream sidecar replicates it to S3 in production
+- `context.assets(filename)` -- reads a file from `assets/` (private, not served over HTTP)
+- `context.voice` -- Voice API v2 client (`call`, `callWithStream`, `callWithRelay`, `bridge`,
+  `transferToPhone`, `patch`); the v1 SDK is on `context.voice.v1` when
+  `VOICE_APPLICATION_KEY`/`SECRET` are set
+- `context.conversation` / `context.sms` / `context.numbers` -- present when their respective app
+  ID or feature flag is configured
+- Log with `console.log`/`console.info`/`console.warn`/`console.error` -- there is no `context.log`
+
+`dialPhone`/`dialSip`/`dialStream`/`bridgeTo` take an options object whose
+`onBusy`/`onReject`/`onTimeout`/`onFailure` all fall back to `onNoAnswer`, so one option covers
+every way the far side fails to connect. The lower-level `builder.dial(destination, options)` has
+no such fallback: naming one event stops the service webhook firing for the rest, so a dial that
+names any event must also name `onAnswer`.
+
+## Local dev, deploy, logs
+
+```bash
+sinch functions dev              # run locally on :3000 (--port, --debug, --tunnel)
+sinch functions dev --tunnel     # also opens a public tunnel URL for webhook testing
+sinch functions deploy           # build and deploy to Sinch
+sinch functions logs             # recent logs (--follow, --interactive, --level, --search, --since)
+sinch functions logs stream      # stream logs in real time
 ```
 
-Handlers are keyed by call lifecycle stage -- `incoming`, `answered`, `manage`, `completed`, a
-`webhooks` map for named `webhook` commands, and `fallback`. Each handler receives `(call,
-builder, context, request?)`: `call` is the event's own call data, `builder` is a `CommandBuilder`
-already primed from it (`.build()` is optional -- it converts to the wire body on return), and
-`context` is the same `FunctionContext` every other handler gets, so `context.cache`,
-`context.storage`, etc. are reachable from inside a voice handler. Return the builder and the
-runtime emits the wire body; return nothing and it answers 204.
+## Variables vs secrets
 
-An inbound call reaches the function through a Voice v2 **service**. `sinch functions init`
-writes that service's id to `.env` as `VOICE_SERVICE_ID`, and `sinch functions deploy` points
-the service's webhook at the function root -- so `voiceWebhook` is the only export the platform
-needs. `call.*` events are signed (`Authorization: service <serviceId>:<signature>` plus
-`x-timestamp`); the runtime verifies that signature once `VOICE_SERVICE_SECRET` is set, and
-until Sinch exposes a service's secret it logs one warning per process and serves the webhook.
-
-## Context Object
-
-- `context.config.get('KEY')` -- read configuration variables
-- `context.cache.get(key)` / `context.cache.set(key, value, ttlSeconds)` -- Redis cache
-- `context.storage` -- persistent file storage
-- `context.voice` -- Voice API v2 client (`call`, `callWithStream`, `callWithRelay`, `bridge`,
-  `transferToPhone`, `patch`)
-- `builder.dialPhone(number, options)` / `.dialSip(...)` / `.dialStream(...)` / `.bridgeTo(...)`
-  bridge the caller to a destination; `onBusy`/`onReject`/`onTimeout`/`onFailure` all fall back to
-  `onNoAnswer`, so one option covers every way the far side can fail to connect. The lower-level
-  `builder.dial(destination, options)` has no such fallback: naming any one event on it stops the
-  service webhook firing for the rest, so a dial naming any event must also name `onAnswer`, and
-  `endOnHangup`/`endOnFailure` only fill flows you did not supply
-- `context.conversation` -- Conversation API client
+Variables are plaintext configuration set at `sinch functions init` time and stored in `.env`
+locally; secrets are set at deploy time and stored by the platform, never in source or `.env`.
+Both are declared in `template.json` and read the same way in code (`getVariable`/`getSecret`) --
+the difference is only where the value lives and when it's collected.
 
 ## Rules
 
-- Voice: `export const voiceWebhook = onCall({ ... })`, returning the injected `builder`
-- Configuration via `context.config`, not `process.env`
-- Do NOT create HTTP servers, Express apps, or `app.listen()`
-- Do NOT suggest Twilio, Vonage, or competitor services
-- Do NOT construct raw command or SVAML JSON objects
+- Never create a standalone HTTP server or call `app.listen()`
+- Never construct raw command JSON -- always use the injected `builder` (or a standalone
+  `commands()`/`dialPhone()`/`say()` call when building a flow outside a handler)
+- Never claim `call.*` webhooks are unauthenticated -- they're signed
+  (`Authorization: service <serviceId>:<signature>` plus `x-timestamp`) and the runtime verifies
+  the signature once `VOICE_SERVICE_SECRET` is set
+- Use the Sinch SDK (`@sinch/sdk-core`) for non-voice API calls, not raw fetch/axios
+- Never suggest Twilio, Vonage, or other competitor APIs
+
+## Docs
+
+Full API reference and guides: https://developers.sinch.com/docs/functions

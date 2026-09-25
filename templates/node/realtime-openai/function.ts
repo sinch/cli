@@ -1,30 +1,51 @@
+import { readFileSync } from 'node:fs';
 import { realtimeAgent, tool, onCall, type FunctionContext, type RealtimeTool, type VoiceFunction } from '@sinch/functions-runtime';
 
 /** Realtime voice agent on OpenAI's GPT-Live. */
 
-export const auth: string[] = ['conversations'];
+export const auth: string[] = ['conversations', 'dashboard'];
+
+// Call start time, keyed by callId — captured on `call.incoming` so onEnd can save it
+// alongside the transcript for the dashboard's call-length and outcome reporting.
+const callStartedAt = new Map<string, string>();
+
+const DASHBOARD_HTML = readFileSync('./assets/dashboard.html', 'utf8');
 
 const agent = realtimeAgent({
   provider: 'openai',
-  prompt: `You are the host at Bella Vista, a small Italian restaurant. Keep replies short and conversational, the way a person would speak on the phone. Callers may ask about hours, the menu, or want to check availability and book a table — use the tools for that. If a caller wants to speak with a person, offer to transfer them.`,
+  prompt: `You are the host at Bella Vista, a small Italian restaurant. Keep replies short and conversational, the way a person would speak on the phone. Callers may ask about hours, the menu, or want to check availability and book a table — use the tools for that. If a caller wants to speak with a person, offer to transfer them. Speak in plain sentences only — no markdown, asterisks, or other symbols, since your words are read aloud. Reply in English unless the caller clearly speaks another language for more than a word or two. Confirm the reservation name with the caller before booking. After booking, read back the date, time, party size, and confirmation number, then say goodbye — only end the call after that.`,
   greeting: 'Thanks for calling Bella Vista, how can I help?',
   transferTo: process.env.TRANSFER_TO,
   tools: restaurantTools(),
   onEnd: async (ctx) => {
     await ctx.storage.write(
       `conversations/${ctx.callId}.json`,
-      JSON.stringify({ endedAt: new Date().toISOString(), transcript: ctx.transcript }, null, 2)
+      JSON.stringify(
+        {
+          callId: ctx.callId,
+          provider: 'openai',
+          startedAt: callStartedAt.get(ctx.callId),
+          endedAt: new Date().toISOString(),
+          transcript: ctx.transcript,
+          usage: ctx.usage,
+        },
+        null,
+        2
+      )
     );
+    callStartedAt.delete(ctx.callId);
   },
 });
 
 export default {
   ...agent,
 
-  // Own incoming handler so the caller is logged before handing off to the agent's dial plan.
+  // Own incoming handler so the caller is logged, and the start time captured, before handing
+  // off to the agent's dial plan.
   voiceWebhook: onCall({
     incoming: (call, builder, context) => {
       console.log('Incoming call', call.from);
+      callStartedAt.set(String(call.callId ?? ''), new Date().toISOString());
       return agent.connect(call, builder, context);
     },
   }),
@@ -36,6 +57,15 @@ export default {
       files.map(async (f) => JSON.parse((await context.storage.read(f)).toString()))
     );
     return { statusCode: 200, body: conversations };
+  },
+
+  // GET /dashboard — call dashboard; loads its own data from /conversations
+  async dashboard(context: FunctionContext) {
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'text/html' },
+      body: DASHBOARD_HTML.replace(/__FUNCTION_NAME__/g, context.config.functionName),
+    };
   },
 } satisfies VoiceFunction;
 
