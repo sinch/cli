@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SMS Autoresponder</title>
+  <title>SMS/RCS Autoresponder</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f7; min-height: 100vh; }
@@ -33,14 +33,14 @@
     <span>Sinch Functions</span>
   </header>
   <div class="container">
-    <h1>SMS Autoresponder</h1>
-    <p class="subtitle">Set your automatic reply for incoming SMS messages.</p>
+    <h1>SMS/RCS Autoresponder</h1>
+    <p class="subtitle">Set your automatic reply for incoming SMS or RCS messages.</p>
     <div class="card">
       <label for="reply">Auto-reply message</label>
       <textarea id="reply" placeholder="Enter your auto-reply..."></textarea>
       <button class="btn" onclick="save()">Save reply</button>
       <p class="status" id="status"></p>
-      <p class="tip">Incoming SMS messages will receive this reply automatically via Sinch Conversation API.</p>
+      <p class="tip">Incoming SMS or RCS messages will receive this reply automatically via Sinch Conversation API, on whichever channel they came in on.</p>
     </div>
   </div>
   <script>

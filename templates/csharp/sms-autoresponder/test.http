@@ -1,4 +1,4 @@
-### SMS Autoresponder Test Requests
+### SMS/RCS Autoresponder Test Requests
 ### Run with REST Client extension in VS Code or similar HTTP testing tool
 
 @host = http://localhost:3000
@@ -36,6 +36,7 @@ Content-Type: {{contentType}}
 }
 
 ### 4. Webhook — Inbound SMS message (MESSAGE_INBOUND)
+# The reply goes back over SMS, using FROM_NUMBER as the sender if configured.
 POST {{host}}/webhook/conversation
 Content-Type: {{contentType}}
 
@@ -72,7 +73,41 @@ Content-Type: {{contentType}}
   }
 }
 
-### 5. Webhook — Delivery receipt (should be ignored)
+### 5. Webhook — Inbound RCS message (MESSAGE_INBOUND)
+# Same event shape over RCS instead of SMS. The reply goes back over RCS.
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:20.548916Z",
+  "event_time": "2025-12-15T23:01:20.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYH",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, is this an automated number?"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2W",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXF",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:01:20.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}
+
+### 6. Webhook — Delivery receipt (should be ignored)
 # Non-message events are acknowledged but not processed
 POST {{host}}/webhook/conversation
 Content-Type: {{contentType}}

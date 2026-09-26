@@ -2,7 +2,7 @@ using Sinch.Conversation.Hooks;
 
 namespace SinchFunctions;
 
-/// <summary>Automatically replies to inbound SMS with a configurable message set from the dashboard.</summary>
+/// <summary>Automatically replies to inbound SMS or RCS messages with a configurable message set from the dashboard.</summary>
 public class FunctionController(
     FunctionContext context,
     IConfiguration configuration,
@@ -10,10 +10,11 @@ public class FunctionController(
     : SinchConversationController(context, configuration, logger)
 {
     private const string ReplyCacheKey = "autoresponder:reply";
-    private const string DefaultReply = "Thanks for texting! This number uses an automated response.";
+    private const string DefaultReply = "Thanks for reaching out! This number uses an automated response.";
 
     /// <summary>
-    /// Handle inbound messages from users. Replies with the configured auto-reply text.
+    /// Handle inbound messages from users. Replies with the configured auto-reply text on
+    /// whichever channel the message came in on (SMS or RCS).
     /// </summary>
     public override async Task<IActionResult> MessageInbound(MessageInboundEvent inbound)
     {
@@ -26,10 +27,12 @@ public class FunctionController(
             return Ok();
         }
 
-        Logger.LogInformation("Inbound SMS from {ContactId}", contactId);
+        Logger.LogInformation("Inbound message from {ContactId}", contactId);
 
         var replyText = await Context.Cache.Get(ReplyCacheKey) ?? DefaultReply;
 
+        // Reply() replies on whichever channel the message came in on (SMS or RCS),
+        // setting SMS_SENDER from FROM_NUMBER only when the reply goes out over SMS.
         await Context.Conversation!.Messages.Send(Reply(inbound, replyText));
 
         Logger.LogInformation("Auto-reply sent to {ContactId}", contactId);

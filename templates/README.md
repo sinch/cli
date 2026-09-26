@@ -24,7 +24,7 @@ with the CLI command in the table.
 | [Realtime Voice: Grok](node/realtime-grok/) | Talk to an xAI Grok voice agent with native speech-to-speech audio and tool calling built in. | `sinch functions init node/realtime-grok` |
 | [Realtime Voice: OpenAI](node/realtime-openai/) | Talk to an OpenAI GPT-Live voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-openai` |
 | [Simple Voice IVR](node/simple-voice-ivr/) | Play a press-1-or-2 menu and say something different for each answer. | `sinch functions init node/simple-voice-ivr` |
-| [SMS Autoresponder](node/sms-autoresponder/) | Text your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init node/sms-autoresponder` |
+| [SMS/RCS Autoresponder](node/sms-autoresponder/) | Text or RCS-message your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init node/sms-autoresponder` |
 | [Track Call Status](node/track-call-status/) | Log every call event to SQLite and watch them arrive on a live dashboard. | `sinch functions init node/track-call-status` |
 | [Voice Relay AI Chatbot](node/voice-relay-agent/) | Answer calls and let the caller talk to an LLM in real time over Sinch Voice Relay. | `sinch functions init node/voice-relay-agent` |
 | [Voice Relay Echo](node/voice-relay-echo/) | Call in, say something, and hear it echoed back with a live transcript dashboard. | `sinch functions init node/voice-relay-echo` |
@@ -44,7 +44,7 @@ with the CLI command in the table.
 | [Realtime Voice: Grok](csharp/realtime-grok/) | Talk to an xAI Grok voice agent with native speech-to-speech audio and tool calling built in. | `sinch functions init csharp/realtime-grok` |
 | [Realtime Voice: OpenAI](csharp/realtime-openai/) | Talk to an OpenAI GPT-Live voice agent with native audio and tool calling built in. | `sinch functions init csharp/realtime-openai` |
 | [Simple Voice IVR](csharp/simple-voice-ivr/) | Play a press-1-or-2 menu and say something different for each answer. | `sinch functions init csharp/simple-voice-ivr` |
-| [SMS Autoresponder](csharp/sms-autoresponder/) | Text your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init csharp/sms-autoresponder` |
+| [SMS/RCS Autoresponder](csharp/sms-autoresponder/) | Text or RCS-message your number and get back the auto-reply you set from the built-in dashboard. | `sinch functions init csharp/sms-autoresponder` |
 | [Track Call Status](csharp/track-call-status/) | Log every call event to SQLite and watch them arrive on a live dashboard. | `sinch functions init csharp/track-call-status` |
 | [Voice Relay AI Chatbot](csharp/voice-relay-agent/) | Answer calls and let the caller talk to an LLM in real time over Sinch Voice Relay. | `sinch functions init csharp/voice-relay-agent` |
 | [Voice Relay Echo](csharp/voice-relay-echo/) | Call in, say something, and hear it echoed back with a live transcript dashboard. | `sinch functions init csharp/voice-relay-echo` |

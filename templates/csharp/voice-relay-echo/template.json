@@ -23,11 +23,13 @@
     "TTS_VOICE": {
       "label": "Voice",
       "description": "Sinch text-to-speech voice used to read replies to the caller",
+      "default": "Emma",
       "advanced": true
     },
     "STT_LANGUAGE": {
       "label": "Speech language",
       "description": "BCP-47 language tag Sinch uses to transcribe the caller's speech",
+      "default": "en-US",
       "advanced": true
     },
     "GREETING": {

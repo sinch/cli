@@ -1,4 +1,4 @@
-### SMS Autoresponder Test Requests
+### SMS/RCS Autoresponder Test Requests
 ### Run with REST Client extension in VS Code or similar HTTP testing tool
 
 @host = http://localhost:3000
@@ -19,28 +19,80 @@ Content-Type: {{contentType}}
 }
 
 ### 4. Webhook — Inbound SMS message
-# Simulates a Conversation API callback with an inbound text message
+# Simulates a Conversation API callback with an inbound text message over SMS.
+# The reply goes back over SMS, using FROM_NUMBER as the sender if configured.
 POST {{host}}/webhook/conversation
 Content-Type: {{contentType}}
 
 {
-  "contact_id": "contact-abc-123",
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
   "message": {
+    "contact_id": "contact-abc-123",
     "contact_message": {
       "text_message": {
         "text": "Hello, is anyone there?"
       }
+    },
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
     }
   }
 }
 
-### 5. Webhook — Delivery receipt (should be ignored)
+### 5. Webhook — Inbound RCS message
+# Same event shape over RCS instead of SMS. The reply goes back over RCS.
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "message": {
+    "contact_id": "contact-xyz-789",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, is this an automated number?"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    }
+  }
+}
+
+### 6. Webhook — DISPATCH mode inbound message (no contact_id)
+# Apps in DISPATCH processing mode carry a channel_identity but no contact_id — the
+# autoresponder must still reply, keyed by identity instead
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "message": {
+    "contact_message": {
+      "text_message": {
+        "text": "Anyone there?"
+      }
+    },
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+15559876543"
+    },
+    "processing_mode": "DISPATCH"
+  }
+}
+
+### 7. Webhook — Delivery receipt (should be ignored)
 # Non-message events are acknowledged but not processed
 POST {{host}}/webhook/conversation
 Content-Type: {{contentType}}
 
 {
-  "contact_id": "contact-abc-123",
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "message": {
+    "direction": "TO_CONTACT"
+  },
   "message_delivery_report": {
     "message_id": "msg-456",
     "status": "DELIVERED"

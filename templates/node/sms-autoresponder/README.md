@@ -1,11 +1,13 @@
-# SMS Autoresponder
+# SMS/RCS Autoresponder
 
-Automatically reply to inbound SMS messages using Sinch Conversation API. Includes a web dashboard to set your auto-reply message.
+Automatically reply to inbound SMS or RCS messages using Sinch Conversation API, replying on
+whichever channel the message came in on. Includes a web dashboard to set your auto-reply message.
 
 ## What it does
 
 - Serves a **web dashboard** at `/` to configure your auto-reply text
-- Receives inbound SMS via `/webhook/conversation` and sends the configured reply back
+- Receives inbound SMS or RCS via `/webhook/conversation` and sends the configured reply back on
+  the same channel
 - Stores the reply in cache (persists across restarts)
 
 ## Setup
@@ -13,7 +15,7 @@ Automatically reply to inbound SMS messages using Sinch Conversation API. Includ
 ### 1. Create a Sinch Conversation API app
 
 1. Go to [Sinch Dashboard](https://dashboard.sinch.com) → Conversation API → Apps
-2. Create an app and add an SMS channel with your Sinch number
+2. Create an app and add an SMS and/or RCS channel with your Sinch number
 3. Copy the **App ID**
 
 ### 2. Configure your webhook
@@ -25,6 +27,7 @@ Point your Conversation App's webhook URL to `https://<your-function-url>/webhoo
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `CONVERSATION_APP_ID` | Sinch Conversation API App ID (from Dashboard) | Yes |
+| `FROM_NUMBER` | Your SMS sender number in E.164 format (used only when replying over SMS) | No |
 
 Add to `.env`:
 ```
@@ -41,7 +44,7 @@ sinch functions deploy
 
 - Open your function URL in a browser: you'll see the dashboard
 - Set your auto-reply message and click **Save reply**
-- Send an SMS to your Sinch number: the reply is sent automatically
+- Send an SMS or RCS message to your Sinch number: the reply is sent back automatically on the same channel
 
 ## Endpoints
 
@@ -50,7 +53,7 @@ sinch functions deploy
 | GET | `/` | Dashboard (static page) |
 | GET | `/config` | Get current reply |
 | POST | `/config` | Update reply (`{ "reply": "..." }`) |
-| POST | `/webhook/conversation` | Conversation API webhook |
+| POST | `/webhook/conversation` | Conversation API webhook (SMS or RCS) |
 
 The `/config` endpoint is protected by HTTP Basic Auth against your project API key and secret, so the dashboard prompts for them when it loads.
 

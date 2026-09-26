@@ -1,9 +1,12 @@
-import type { FunctionContext, FunctionRequest, FunctionResponse } from '@sinch/functions-runtime';
+import {
+  getContactId, getIdentity, getText, textReply,
+  type FunctionContext, type FunctionRequest, type FunctionResponse, type MessageInboundEvent,
+} from '@sinch/functions-runtime';
 
 export const auth: string[] = ['config'];
 
 const REPLY_CACHE_KEY = 'autoresponder:reply';
-const DEFAULT_REPLY = 'Thanks for texting! This number uses an automated response.';
+const DEFAULT_REPLY = 'Thanks for reaching out! This number uses an automated response.';
 
 export async function config(
   context: FunctionContext,
@@ -35,31 +38,32 @@ export async function conversationWebhook(
 ): Promise<FunctionResponse> {
   // Note: For production use, verify the Sinch webhook signature.
   // See: https://developers.sinch.com/docs/conversation/callbacks/#validating-callbacks
-  const body = request.body as Record<string, unknown>;
+  const event = request.body as MessageInboundEvent;
 
-  const message = body?.message as Record<string, unknown> | undefined;
-  const contactMessage = message?.contact_message as Record<string, unknown> | undefined;
-  const inboundText = (contactMessage?.text_message as Record<string, unknown>)?.text as string | undefined;
-  const contactId = body?.contact_id as string | undefined;
+  const inboundText = getText(event);
+  // Apps in DISPATCH mode carry no contact_id on inbound events — the channel identity
+  // (phone number, PSID, etc.) is the one field guaranteed present, so guard on that instead.
+  const identity = getIdentity(event);
+  const contactId = getContactId(event);
 
-  if (!contactId || !inboundText) {
+  if (!inboundText || !identity) {
     // Not an inbound message event (e.g. delivery receipt) — acknowledge and ignore
+    console.info('Ignoring non-message event', { contactId, identity });
     return { statusCode: 200, body: { ok: true } };
   }
 
-  console.info('Inbound SMS', { contactId, textLength: inboundText.length });
+  console.info('Inbound message', { contactId: contactId ?? identity, textLength: inboundText.length });
 
   const replyText = (await context.cache.get<string>(REPLY_CACHE_KEY)) ?? DEFAULT_REPLY;
+  const fromNumber = context.config.getVariable('FROM_NUMBER') ?? undefined;
 
+  // textReply() replies on whichever channel the message came in on (SMS or RCS),
+  // setting SMS_SENDER from FROM_NUMBER only when the reply goes out over SMS.
   await context.conversation!.messages.send({
-    sendMessageRequestBody: {
-      app_id: context.config.requireVariable('CONVERSATION_APP_ID'),
-      recipient: { contact_id: contactId },
-      message: { text_message: { text: replyText } },
-    },
+    sendMessageRequestBody: textReply(event, replyText, fromNumber),
   });
 
-  console.info('Auto-reply sent', { contactId });
+  console.info('Auto-reply sent', { contactId: contactId ?? identity });
 
   return { statusCode: 200, body: { ok: true } };
 }

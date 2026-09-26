@@ -56,3 +56,25 @@ Content-Type: {{contentType}}
     }
   }
 }
+
+### 6. Webhook — DISPATCH mode inbound message (no contact_id)
+# Apps in DISPATCH processing mode carry a channel_identity but no contact_id — the chatbot
+# must still reply, keyed by identity instead
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "message": {
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Can I move my appointment to Friday?"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15559876543"
+    },
+    "processing_mode": "DISPATCH"
+  }
+}

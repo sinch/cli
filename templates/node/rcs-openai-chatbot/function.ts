@@ -1,5 +1,5 @@
 import {
-  getContactId, getText, textReply,
+  getContactId, getIdentity, getText, textReply,
   type FunctionContext, type FunctionRequest, type FunctionResponse, type MessageInboundEvent,
 } from '@sinch/functions-runtime';
 
@@ -15,12 +15,20 @@ export async function conversationWebhook(
   const event = request.body as MessageInboundEvent;
 
   const userText = getText(event);
+  // Apps in DISPATCH mode carry no contact_id on inbound events — the channel identity
+  // (phone number, PSID, etc.) is the one field guaranteed present, so guard on that instead.
+  const identity = getIdentity(event);
   const contactId = getContactId(event);
 
-  if (!userText || !contactId) return { statusCode: 200, body: {} };
+  if (!userText || !identity) {
+    console.info('Ignoring non-message event', { contactId, identity });
+    return { statusCode: 200, body: {} };
+  }
+
+  const cacheId = contactId ?? identity;
 
   try {
-    const cacheKey = `openai:response:${contactId}`;
+    const cacheKey = `openai:response:${cacheId}`;
     const previousResponseId = await context.cache.get<string>(cacheKey);
 
     const systemPrompt = context.config.getVariable(
@@ -59,7 +67,7 @@ export async function conversationWebhook(
 
     return { statusCode: 200, body: { status: 'ok' } };
   } catch (err: any) {
-    console.error(`Error processing message from ${contactId}:`, err);
+    console.error(`Error processing message from ${cacheId}:`, err);
     return { statusCode: 200, body: { status: 'error', message: err.message } };
   }
 }
