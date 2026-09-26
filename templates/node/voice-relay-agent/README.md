@@ -34,6 +34,7 @@ by `realtimeAgent()` itself, not declared here.
 | `VOICE_SERVICE_ID` | Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function. |
 | `TRANSFER_TO` | Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers. |
 | `OPENAI_BASE_URL` | Base URL of an OpenAI-compatible Responses API (for example Azure OpenAI, OpenRouter or LiteLLM). Leave empty to use OpenAI. |
+| `MAX_CALL_DURATION` | Optional. Longest a call can last, in seconds. Defaults to 1800 (30 minutes) |
 | `OPENAI_API_KEY` (secret) | API key for OpenAI, used for the Responses API text loop |
 | `ADMIN_USER` | Username for `/dashboard` and `/conversations`. Defaults to `admin`. |
 | `ADMIN_PASSWORD` (secret) | Password for `/dashboard` and `/conversations`. |

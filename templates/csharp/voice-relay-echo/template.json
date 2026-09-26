@@ -15,11 +15,6 @@
     "sinchServices": ["voice"]
   },
   "variables": {
-    "COMPANY_NAME": {
-      "label": "Company name",
-      "description": "Company name used in the default greeting",
-      "default": "Your Company"
-    },
     "TTS_VOICE": {
       "label": "Voice",
       "description": "Sinch text-to-speech voice used to read replies to the caller",

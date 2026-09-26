@@ -63,7 +63,7 @@ before being written into the page, the same pattern `track-call-status`'s dashb
 ## Setup
 
 1. Run `sinch functions init voice-relay-echo --name my-echo`
-2. Set `COMPANY_NAME`, `GREETING`, and `ECHO_PREFIX` when prompted, or keep the defaults
+2. Set `GREETING` and `ECHO_PREFIX` when prompted, or keep the defaults
 3. Set `VOICE_SERVICE_ID` to the Voice v2 service whose webhook points at this function
 4. Run `sinch functions dev` to start locally
 
@@ -71,7 +71,6 @@ before being written into the page, the same pattern `track-call-status`'s dashb
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `COMPANY_NAME` | Used in the default greeting | `Your Company` |
 | `TTS_VOICE` | Sinch text-to-speech voice | platform default |
 | `STT_LANGUAGE` | BCP-47 transcription language | platform default |
 | `GREETING` | Spoken when the relay leg connects | `Hello! Thanks for calling.` |

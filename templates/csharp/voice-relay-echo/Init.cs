@@ -15,8 +15,7 @@ namespace SinchFunctions
                 options.Language = configuration["STT_LANGUAGE"];
                 options.Interruptions = true;
 
-                var companyName = configuration["COMPANY_NAME"] ?? "Your Company";
-                options.Greeting = configuration["GREETING"] ?? $"Hello! Thanks for calling {companyName}.";
+                options.Greeting = configuration["GREETING"] ?? "Hello! Thanks for calling.";
             });
         }
     }
