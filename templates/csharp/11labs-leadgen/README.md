@@ -12,13 +12,13 @@ With `ELEVENLABS_AUTO_CONFIGURE` left at `true` the function imports the SIP tru
 |-----|------|----------|-------------|
 | `ELEVENLABS_AGENT_ID` | variable | yes | Agent ID, found under Conversational AI, Your Agent, Settings |
 | `ELEVENLABS_AUTO_CONFIGURE` | variable | no, defaults to `true` | Configures the ElevenLabs integration on startup. Set it to `false` only if you import SIP trunks into ElevenLabs yourself |
-| `ELEVENLABS_SIP_NUMBER` | variable | only with auto-configuration off | The number you imported into ElevenLabs, in E.164. It is the SIP user part ElevenLabs routes on, and the caller ID outbound calls present |
+| `SINCH_NUMBER` | variable | set by the platform | The function's Sinch number, in E.164, set on deploy. It is the SIP user part ElevenLabs routes on, and the caller ID outbound calls present |
 | `VOICE_SERVICE_ID` | variable | no | Voice v2 service that owns the calls. Set it and a correctly signed `call.*` webhook from any other service is refused |
 | `ADMIN_USER` | variable | no | Username for a separate HTTP Basic Auth login to `POST /call/make`, alongside the project's own API credentials |
 | `ELEVENLABS_API_KEY` | secret | yes | ElevenLabs API key from elevenlabs.io, starts with `sk_` |
 | `ADMIN_PASSWORD` | secret | no | Password paired with `ADMIN_USER` |
 
-Auto-configuration records the imported number, so nothing else is needed while it is on. Turn it off and the function has no number to dial ElevenLabs on: set `ELEVENLABS_SIP_NUMBER` to the number you imported yourself, or `/call/make` answers 500 and inbound callers hear that the service is not configured.
+Auto-configuration records the imported number, so nothing else is needed while it is on. Turn it off and the function has no number to dial ElevenLabs on: set `SINCH_NUMBER` to the number you imported yourself, or `/call/make` answers 500 and inbound callers hear that the service is not configured.
 
 The variables live in `appsettings.json`. The API key is a secret and belongs in user-secrets instead:
 

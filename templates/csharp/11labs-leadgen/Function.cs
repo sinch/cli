@@ -45,11 +45,11 @@ namespace SinchFunctions
 
             if (string.IsNullOrEmpty(agentNumber))
             {
-                Logger.LogError("No ElevenLabs number available. Check ELEVENLABS_AUTO_CONFIGURE or ELEVENLABS_SIP_NUMBER");
+                Logger.LogError("No ElevenLabs number available. Check ELEVENLABS_AUTO_CONFIGURE or SINCH_NUMBER");
                 return StatusCode(500, new
                 {
                     success = false,
-                    error = "No number is imported into ElevenLabs yet. Leave ELEVENLABS_AUTO_CONFIGURE on, or set ELEVENLABS_SIP_NUMBER"
+                    error = "No number is imported into ElevenLabs yet. Leave ELEVENLABS_AUTO_CONFIGURE on, or set SINCH_NUMBER"
                 });
             }
 

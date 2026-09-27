@@ -49,8 +49,9 @@ namespace SinchFunctions
             Logger.LogInformation("Call ended: {Event} {Call}", eventName, call.CallId);
 
         /// <summary>
-        /// The number ElevenLabs routes on, in E.164: ELEVENLABS_SIP_NUMBER first, then the number
-        /// auto-configuration imported and recorded on startup.
+        /// The number ElevenLabs routes on, in E.164: SINCH_NUMBER (set on deploy) first, then the
+        /// number auto-configuration imported and recorded on startup. ELEVENLABS_SIP_NUMBER is still
+        /// read for functions deployed before SINCH_NUMBER.
         /// </summary>
         /// <remarks>
         /// The dialled number is the last resort, not the first: auto-configuration imports exactly
@@ -59,7 +60,8 @@ namespace SinchFunctions
         /// </remarks>
         private string AgentNumber(Call call)
         {
-            var configured = Configuration["ELEVENLABS_SIP_NUMBER"]?.Trim();
+            var configured = new[] { Configuration["SINCH_NUMBER"], Configuration["ELEVENLABS_SIP_NUMBER"] }
+                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))?.Trim();
 
             if (!string.IsNullOrEmpty(configured))
             {
@@ -117,7 +119,7 @@ namespace SinchFunctions
             if (string.IsNullOrEmpty(number))
             {
                 Logger.LogError(
-                    "No ElevenLabs number available - leave ELEVENLABS_AUTO_CONFIGURE on, or set ELEVENLABS_SIP_NUMBER");
+                    "No ElevenLabs number available - leave ELEVENLABS_AUTO_CONFIGURE on, or set SINCH_NUMBER");
 
                 return builder
                     .Say("Sorry, our AI assistant is unavailable right now. Please try again later.")

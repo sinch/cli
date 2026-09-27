@@ -12,7 +12,7 @@
 ### ======================================
 
 ### 1. call.incoming - Inbound call arrives
-### Run this with ELEVENLABS_SIP_NUMBER empty, auto-configuration off, and
+### Run this with SINCH_NUMBER empty, auto-configuration off, and
 ### ESCALATION_PHONE set to {{escalationPhone}}, so the dialled number is the only
 ### agent number left and the menu offers both options.
 ### Expect: commands answering the call and running the "main" menu,
@@ -43,7 +43,7 @@ Content-Type: application/json
 }
 
 ### 1b. call.incoming - configured number wins over the dialled one
-### Set "ELEVENLABS_SIP_NUMBER": "{{configuredNumber}}" in appsettings.json first.
+### Set "SINCH_NUMBER": "{{configuredNumber}}" in appsettings.json first.
 ### Expect: the "1" branch dials "sip:{{configuredNumber}}@sip.rtc.elevenlabs.io:5060",
 ###         NOT {{sinchNumber}} - the number a caller dialled is the last resort, because
 ###         auto-configuration imports only one number into ElevenLabs.
@@ -260,7 +260,7 @@ Content-Type: application/json
 ### 1. call.incoming -> 200 with answer + menu commands, callName "caller", and the
 ###      "1" branch dialling {{sinchNumber}}@sip.rtc.elevenlabs.io:5060, the "0" branch
 ###      dialling {{escalationPhone}} over PSTN
-### 1b. call.incoming with ELEVENLABS_SIP_NUMBER set -> the same, dialling
+### 1b. call.incoming with SINCH_NUMBER set -> the same, dialling
 ###      {{configuredNumber}}@sip.rtc.elevenlabs.io:5060 instead
 ### 2-3. call.menu -> 204 (the menu resolved the input inline)
 ### 4. call.hangup -> 204, logs the call result
@@ -271,7 +271,7 @@ Content-Type: application/json
 ### Usage Notes:
 ### ======================================
 ### - Set ELEVENLABS_AGENT_ID in appsettings.json and store ELEVENLABS_API_KEY with `sinch secrets`
-### - Drop "to" from request 1 with ELEVENLABS_SIP_NUMBER empty and auto-configuration
+### - Drop "to" from request 1 with SINCH_NUMBER empty and auto-configuration
 ###   off: the "1" branch apologises and hangs up instead of dialling
 ### - With ESCALATION_PHONE unset (or blank/invalid), call.incoming skips the menu
 ###   entirely and answers straight into the agent branch - there's no "0" to offer

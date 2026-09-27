@@ -27,13 +27,6 @@
       "default": "true",
       "advanced": true
     },
-    "ELEVENLABS_SIP_NUMBER": {
-      "label": "SIP number override",
-      "description": "Only needed when ELEVENLABS_AUTO_CONFIGURE is false: the number imported into ElevenLabs, in E.164. It is the SIP user part ElevenLabs routes on",
-      "link": { "url": "https://elevenlabs.io/docs/eleven-agents/phone-numbers/sip-trunking", "label": "Find your ElevenLabs SIP number" },
-      "required": false,
-      "advanced": true
-    },
     "VOICE_SERVICE_ID": {
       "label": "Voice service",
       "description": "Voice v2 service that owns the calls. Set it and a correctly signed call.* webhook from any other service is refused",

@@ -46,9 +46,9 @@ builder.DialAgent(AgentProvider.ElevenLabs, number, new DialAgentOptions { MaxDu
 
 ElevenLabs routes an inbound SIP call by the **number** in the user part, not by agent id: whichever agent is attached to that number in ElevenLabs answers. `ELEVENLABS_AGENT_ID` decides which agent auto-configuration attaches to the number, nothing more.
 
-`AgentNumber` picks that number in order: `ELEVENLABS_SIP_NUMBER`, then the number auto-configuration imported and recorded on `AgentState`, then the number the caller dialled (`call.to.phone.number`). The dialled number comes last because auto-configuration imports exactly one number into ElevenLabs — on an application holding several, the one the caller happened to dial need not be the one with an agent behind it.
+`AgentNumber` picks that number in order: `SINCH_NUMBER`, then the number auto-configuration imported and recorded on `AgentState`, then the number the caller dialled (`call.to.phone.number`). The dialled number comes last because auto-configuration imports exactly one number into ElevenLabs — on an application holding several, the one the caller happened to dial need not be the one with an agent behind it.
 
-With no number from any of the three — auto-configuration off, no `ELEVENLABS_SIP_NUMBER` and an event carrying no dialled number — `ConnectToAgent` returns a spoken apology and a hangup rather than dialling an address with an empty user part.
+With no number from any of the three — auto-configuration off, no `SINCH_NUMBER` and an event carrying no dialled number — `ConnectToAgent` returns a spoken apology and a hangup rather than dialling an address with an empty user part.
 
 ## Escalating to a person
 
@@ -68,12 +68,12 @@ Set the variables in `appsettings.json` and store the API key with `sinch secret
 |---------|----------|---------|-------------|
 | `ELEVENLABS_AGENT_ID` | yes | | Agent ID from Conversational AI, Your Agent, Settings |
 | `ELEVENLABS_AUTO_CONFIGURE` | no | `true` | Imports the Sinch SIP trunk and number into ElevenLabs on startup and attaches the agent to that number. Set it to `false` only if you import them yourself |
-| `ELEVENLABS_SIP_NUMBER` | no | | The number the agent is reached on, in E.164. Overrides the number auto-configuration imported; set it when you import the number yourself |
+| `SINCH_NUMBER` | no | | The function's Sinch number, in E.164. The platform sets it on deploy; it is the number ElevenLabs routes on |
 | `VOICE_SERVICE_ID` | no | | Voice API v2 service delivering `call.*` events; the platform supplies it on deploy |
 | `ESCALATION_PHONE` | no | | Phone number a caller reaches by pressing 0, in E.164. Leave empty to offer the AI assistant only |
 | `ELEVENLABS_API_KEY` (secret) | yes | | ElevenLabs API key from elevenlabs.io, starts with `sk_` |
 
-With auto-configuration left on there is nothing to set up in the ElevenLabs dashboard: the number is imported as a `sip_trunk` number, the agent is attached to it, and the number is recorded for `AgentNumber` to dial. Turn it off and you must import the number and attach the agent by hand under Phone Numbers, then name that number in `ELEVENLABS_SIP_NUMBER` — otherwise calls reach ElevenLabs with no agent behind the number.
+With auto-configuration left on there is nothing to set up in the ElevenLabs dashboard: the number is imported as a `sip_trunk` number, the agent is attached to it, and the number is recorded for `AgentNumber` to dial. Turn it off and you must import the number and attach the agent by hand under Phone Numbers, then name that number in `SINCH_NUMBER` — otherwise calls reach ElevenLabs with no agent behind the number.
 
 Sinch does not support SRTP on SIP trunking connections, which is why auto-configuration imports the trunk with media encryption disabled. Import it yourself and that is the one setting to get right, or the agent leg never comes up.
 

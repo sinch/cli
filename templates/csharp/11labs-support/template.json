@@ -27,13 +27,6 @@
       "default": "true",
       "advanced": true
     },
-    "ELEVENLABS_SIP_NUMBER": {
-      "label": "SIP number override",
-      "description": "The number the agent is reached on, in E.164. Overrides the number auto-configuration imported into ElevenLabs; set it when you import the number yourself",
-      "link": { "url": "https://elevenlabs.io/docs/eleven-agents/phone-numbers/sip-trunking", "label": "Find your ElevenLabs SIP number" },
-      "required": false,
-      "advanced": true
-    },
     "VOICE_SERVICE_ID": {
       "label": "Voice service",
       "description": "Voice API v2 service that delivers call.* events to this function (supplied by the platform)"

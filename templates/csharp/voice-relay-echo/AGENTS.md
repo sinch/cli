@@ -49,7 +49,8 @@ An inbound call reaches the function through a Voice v2 service named by `VOICE_
   file/blob storage. Local filesystem locally, S3-backed in production
 - `Context.Database.ConnectionString` -- ADO.NET connection string for a per-function SQLite
   database (bring your own SQLite library)
-- `Context.Voice` -- Voice API v2 client (`CallAsync`, `CallWithStreamAsync`, `SendAsync`)
+- `Context.Voice` -- Voice API v2 client (`CallAsync`, `CallWithStreamAsync`, `SendAsync`); the v1
+  client is on `Context.Voice.V1` when `VOICE_APPLICATION_KEY`/`VOICE_APPLICATION_SECRET` are set
 - `Context.Conversation` / `Context.Sms` / `Context.Numbers` / `Context.Verification` -- present
   when their respective app ID or feature flag is configured
 - `Logger` -- standard `ILogger`, injected
@@ -59,7 +60,8 @@ An inbound call reaches the function through a Voice v2 service named by `VOICE_
 `CommandBuilder`: `.Answer()` `.Say(text, options)` `.Play(url)` `.Pause(ms)` `.Hangup(callName?)`
 `.Menu(name, define)` `.Menu(name, new MenuOptions { Prompt, RepeatPrompt, InputTimeout,
 RepeatCount, MaxLength, Options, OnFail })` `.GotoMenu(name)` `.DialPhone(number, options)`
-`.DialSip(...)` `.DialStream(...)` `.DialRelay(...)` `.BridgeTo(destination, options)`
+`.DialSip(...)` `.DialStream(...)` `.DialRelay(...)` `.DialAgent(provider, number, options)`
+`.BridgeTo(destination, options)`
 `.Dial(destination, DialOptions)` `.BridgeCall(name)` `.Webhook(name, url, options)`
 `.StartRecording(options)` `.StopRecording(name)` `.Amd(options)` `.Build()` (optional -- there's
 an implicit conversion from `CommandBuilder` to `CallFlow`).

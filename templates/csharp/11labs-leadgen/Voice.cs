@@ -13,14 +13,15 @@ namespace SinchFunctions
     {
         /// <summary>
         /// The Sinch number imported into ElevenLabs, in E.164, or null while there is none.
-        /// Auto-configuration imports it and records it on startup; ELEVENLABS_SIP_NUMBER names it
-        /// by hand when auto-configuration is off.
+        /// SINCH_NUMBER (set on deploy) first, then the number auto-configuration imported and recorded
+        /// on startup. ELEVENLABS_SIP_NUMBER is still read for functions deployed before SINCH_NUMBER.
         /// </summary>
         internal static string? AgentNumber(IConfiguration configuration, AgentState state)
         {
-            var number = configuration["ELEVENLABS_SIP_NUMBER"];
+            var number = new[] { configuration["SINCH_NUMBER"], configuration["ELEVENLABS_SIP_NUMBER"] }
+                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
 
-            return string.IsNullOrWhiteSpace(number) ? state.PhoneNumber : number.Trim();
+            return number?.Trim() ?? state.PhoneNumber;
         }
 
         protected override CallFlow OnIncoming(Call call, CommandBuilder builder)
@@ -30,7 +31,7 @@ namespace SinchFunctions
             if (string.IsNullOrEmpty(number))
             {
                 Logger.LogError(
-                    "No ElevenLabs number available - leave ELEVENLABS_AUTO_CONFIGURE on, or set ELEVENLABS_SIP_NUMBER");
+                    "No ElevenLabs number available - leave ELEVENLABS_AUTO_CONFIGURE on, or set SINCH_NUMBER");
 
                 return builder.Answer().Say("This service is not configured yet. Goodbye.").Hangup();
             }
