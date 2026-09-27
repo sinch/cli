@@ -49,9 +49,9 @@ Creates a session between two numbers.
 }
 ```
 
-`numberA`, `numberB` and `sinchNumber` are all required and `numberA`/`numberB` must differ.
-`sinchNumber` is the number your voice service is bound to — the function has no way to look a
-service's assigned number up on its own, so pass it explicitly. Sessions last 4 hours. Returns 201
+`numberA` and `numberB` are required and must differ. `sinchNumber` defaults to the function's
+`SINCH_NUMBER`, which the dashboard sets on deploy; pass it only to use another number bound to the
+same voice service. Sessions last 4 hours. Returns 201
 with both numbers, the Sinch number and `expiresAt`, or 400 if a number is missing or the two are
 equal.
 
@@ -70,8 +70,8 @@ Lists active sessions: `{ sessions: [{ caller, sinchNumber, connectsTo }, ...] }
 |----------|-------------|---------|
 | `VOICE_SERVICE_ID` | Voice API v2 service that delivers `call.*` webhooks to this function | — |
 
-There is no `SINCH_NUMBER` setting. The masking number is the number your voice service is bound
-to — pass it as `sinchNumber` on `POST /mask` (and matching `DELETE /deleteMask` calls). On an
+The masking number defaults to `SINCH_NUMBER`, set on deploy from the number your voice service is
+bound to. Pass `sinchNumber` on `POST /mask` (and matching `DELETE /deleteMask` calls) to use another. On an
 inbound call, the dialled number (`call.to`) already tells `call.incoming` which Sinch number was
 used, so no configuration is needed there.
 

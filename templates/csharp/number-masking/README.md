@@ -24,7 +24,7 @@ Create a session.
 }
 ```
 
-`numberA`, `numberB` and `sinchNumber` are required; a blank `numberA`/`numberB` returns `400` with `{"error": "numberA and numberB are required"}`, a blank `sinchNumber` returns `400` with `{"error": "sinchNumber is required"}`. `sinchNumber` is the number your voice service is bound to — the function has no way to look a service's assigned number up on its own, so pass it explicitly. `sessionDurationMinutes` is optional and defaults to 15. It is capped at `MAX_SESSION_DURATION_MINUTES`, which defaults to 1440 minutes (24 hours). A value of zero or less returns `400` with `{"error": "sessionDurationMinutes must be greater than zero"}`.
+`numberA` and `numberB` are required; a blank `numberA`/`numberB` returns `400` with `{"error": "numberA and numberB are required"}`, no `sinchNumber` and no `SINCH_NUMBER` returns `400` with `{"error": "sinchNumber is required when SINCH_NUMBER is not set"}`. `sinchNumber` defaults to the function's `SINCH_NUMBER`, which the dashboard sets on deploy; pass it only to use another number bound to the same voice service. `sessionDurationMinutes` is optional and defaults to 15. It is capped at `MAX_SESSION_DURATION_MINUTES`, which defaults to 1440 minutes (24 hours). A value of zero or less returns `400` with `{"error": "sessionDurationMinutes must be greater than zero"}`.
 
 Response, `201`:
 
@@ -117,14 +117,14 @@ Teardown runs both ways. The dial's events cover the destination dropping; the c
 
 `VERBOSE=true` turns on per-call routing logs. `Function.cs` reads it directly; it is not declared in `template.json`.
 
-There is no `SINCH_NUMBER` setting. The masking number is the number your voice service is bound
-to — pass it as `sinchNumber` in the `POST /v1/mask` body. On an inbound call, the dialled number
+The masking number defaults to `SINCH_NUMBER`, set on deploy from the number your voice service is
+bound to. Pass `sinchNumber` in the `POST /v1/mask` body to use another. On an inbound call, the dialled number
 (`call.to`) already tells `OnIncomingAsync` which Sinch number was used, so no configuration is
 needed there.
 
 ## Usage
 
-1. Create a session for the two numbers, passing the Sinch number your voice service is bound to as `sinchNumber`.
+1. Create a session for the two numbers. The Sinch number defaults to `SINCH_NUMBER`.
 2. Give both parties that Sinch number.
 3. Either party dials it and `call.incoming` bridges the call to the other party, showing the Sinch number as caller ID.
 4. Delete both session ids when the pairing is over, or let the TTL expire them.

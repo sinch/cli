@@ -61,9 +61,11 @@ namespace SinchFunctions
                 return BadRequest(new { error = "numberA and numberB are required" });
             }
 
-            if (string.IsNullOrWhiteSpace(request.SinchNumber))
+            // The function's own number (set on deploy) unless the caller names another one.
+            var sinchNumber = string.IsNullOrWhiteSpace(request.SinchNumber) ? Configuration["SINCH_NUMBER"] : request.SinchNumber;
+            if (string.IsNullOrWhiteSpace(sinchNumber))
             {
-                return BadRequest(new { error = "sinchNumber is required" });
+                return BadRequest(new { error = "sinchNumber is required when SINCH_NUMBER is not set" });
             }
 
             if (request.SessionDurationMinutes <= 0)
@@ -71,7 +73,6 @@ namespace SinchFunctions
                 return BadRequest(new { error = "sessionDurationMinutes must be greater than zero" });
             }
 
-            var sinchNumber = request.SinchNumber;
             var maxDuration = int.TryParse(Configuration["MAX_SESSION_DURATION_MINUTES"], out var parsed) && parsed > 0
                 ? parsed
                 : 1440;
