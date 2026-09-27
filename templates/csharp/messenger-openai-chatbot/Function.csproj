@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Sinch.Functions.Runtime" Version="0.3.20" />
+    <PackageReference Include="Sinch.Functions.Runtime" Version="0.3.21" />
     <PackageReference Include="OpenAI" Version="2.*" />
   </ItemGroup>
 
