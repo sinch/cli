@@ -33,7 +33,7 @@ else to arrange.
 
 ## API endpoints
 
-`/mask` and `/deleteMask` are protected by HTTP Basic Auth against your project API key and secret.
+`/mask` and `/deleteMask` are protected by HTTP Basic Auth: `ADMIN_USER` / `ADMIN_PASSWORD`, or the function's own project key pair.
 `voiceWebhook` is not, because the Voice Platform signs those events and the runtime verifies the
 signature itself.
 

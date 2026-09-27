@@ -16,6 +16,7 @@ with the CLI command in the table.
 
 | Template | What it does | Create it |
 |---|---|---|
+| [Inbound Call Bridge](node/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init node/inbound-call-bridge` |
 | [Number Masking](node/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init node/number-masking` |
 | [Platform Features Demo](node/platform-features/) | Store a note in cache, storage, and SQLite at once, so you can see all three land. | `sinch functions init node/platform-features` |
 | [RCS AI Chatbot (OpenAI)](node/rcs-openai-chatbot/) | Send RCS appointment reminders and reply to messages with an OpenAI assistant. | `sinch functions init node/rcs-openai-chatbot` |
@@ -35,6 +36,7 @@ with the CLI command in the table.
 |---|---|---|
 | [AI Lead Generation (ElevenLabs)](csharp/11labs-leadgen/) | Place an outbound call and hand it to an ElevenLabs AI agent for the whole conversation. | `sinch functions init csharp/11labs-leadgen` |
 | [AI Customer Support (ElevenLabs)](csharp/11labs-support/) | Answer inbound calls with a menu, then hand the caller to an ElevenLabs AI agent. | `sinch functions init csharp/11labs-support` |
+| [Inbound Call Bridge](csharp/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init csharp/inbound-call-bridge` |
 | [Messenger AI Chatbot (OpenAI)](csharp/messenger-openai-chatbot/) | Reply to Messenger, WhatsApp, or SMS messages with an OpenAI assistant that remembers the conversation. | `sinch functions init csharp/messenger-openai-chatbot` |
 | [Number Masking](csharp/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init csharp/number-masking` |
 | [Platform Features Demo](csharp/platform-features/) | Store a note in cache, storage, and SQLite at once, so you can see all three land. | `sinch functions init csharp/platform-features` |

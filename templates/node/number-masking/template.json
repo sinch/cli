@@ -18,9 +18,22 @@
     "VOICE_SERVICE_ID": {
       "label": "Voice service",
       "description": "Voice API v2 service that delivers call.* webhooks to this function"
+    },
+    "ADMIN_USER": {
+      "label": "Admin username",
+      "description": "Username for the session endpoints (POST /mask, DELETE /deleteMask, GET /).",
+      "default": "admin",
+      "required": false,
+      "advanced": true
     }
   },
-  "secrets": {},
+  "secrets": {
+    "ADMIN_PASSWORD": {
+      "label": "Admin password",
+      "description": "Password for the session endpoints (POST /mask, DELETE /deleteMask, GET /).",
+      "required": true
+    }
+  },
   "endpoints": [
     {
       "path": "/",
