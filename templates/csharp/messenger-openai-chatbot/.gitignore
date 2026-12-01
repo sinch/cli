@@ -4,3 +4,4 @@ obj/
 *.user
 .sinch/
 .env
+appsettings.json

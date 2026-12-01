@@ -6,7 +6,8 @@ conversation memory.
 
 Outbound messages go over RCS first and fall back to SMS automatically. Conversation history is
 kept server-side by the OpenAI Responses API, so the function stores no transcript: it caches only
-the last response ID per contact, via `Context.Cache` with a 24h TTL.
+the last response ID per contact and each inbound message ID (to drop a redelivered message), via
+`Context.Cache` with a 24h TTL.
 
 ## Endpoints
 
@@ -48,7 +49,7 @@ than an error status, so the Conversation API does not retry.
 |----------|-------------|----------|
 | `CONVERSATION_APP_ID` | Sinch Conversation API App ID (from Dashboard) | Yes |
 | `OPENAI_API_KEY` | Your OpenAI API key | Yes (secret) |
-| `OPENAI_MODEL` | OpenAI model to use for responses | No (default `gpt-4o-mini`) |
+| `OPENAI_MODEL` | OpenAI model to use for responses | No (default `gpt-6-luna`) |
 | `SYSTEM_PROMPT` | System prompt for AI personality | No (default: "You are a helpful assistant. Be concise and friendly.") |
 | `FROM_NUMBER` | Your SMS sender number in E.164 format, used only when a message falls back to SMS | No |
 

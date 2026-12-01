@@ -22,10 +22,16 @@
       "link": { "url": "https://dashboard.sinch.com", "label": "Get it in the Sinch Dashboard" },
       "required": true
     },
+    "CONVERSATION_REGION": {
+      "label": "Conversation API region",
+      "description": "Region of your Conversation API app: US, EU or BR",
+      "default": "US",
+      "advanced": true
+    },
     "OPENAI_MODEL": {
       "label": "OpenAI model",
       "description": "OpenAI model to use for responses",
-      "default": "gpt-4o-mini",
+      "default": "gpt-6-luna",
       "advanced": true
     },
     "SYSTEM_PROMPT": {

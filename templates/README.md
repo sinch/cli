@@ -19,8 +19,10 @@ with the CLI command in the table.
 | [Inbound Call Bridge](node/inbound-call-bridge/) | Answer a call, ring your agent, and try a second number if nobody picks up. | `sinch functions init node/inbound-call-bridge` |
 | [Number Masking](node/number-masking/) | Connect two callers through your number without either seeing the other's. | `sinch functions init node/number-masking` |
 | [Platform Features Demo](node/platform-features/) | Store a note in cache, storage, and SQLite at once, so you can see all three land. | `sinch functions init node/platform-features` |
+| [RCS Echo](node/rcs-echo/) | Message your RCS test sender and get your own text echoed back, as a first two-way conversation. | `sinch functions init node/rcs-echo` |
 | [RCS AI Chatbot (OpenAI)](node/rcs-openai-chatbot/) | Send RCS appointment reminders and reply to messages with an OpenAI assistant. | `sinch functions init node/rcs-openai-chatbot` |
 | [Realtime Voice: Deepgram Agent](node/realtime-deepgram/) | Talk to a Deepgram voice agent over one WebSocket, no separate STT or TTS to wire up. | `sinch functions init node/realtime-deepgram` |
+| [Realtime Voice: ElevenLabs](node/realtime-elevenlabs/) | Talk to an ElevenLabs conversational voice agent, with your own agent configuration and tool calling built in. | `sinch functions init node/realtime-elevenlabs` |
 | [Realtime Voice: Google Gemini](node/realtime-google/) | Talk to a Gemini Live voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-google` |
 | [Realtime Voice: Grok](node/realtime-grok/) | Talk to an xAI Grok voice agent with native speech-to-speech audio and tool calling built in. | `sinch functions init node/realtime-grok` |
 | [Realtime Voice: OpenAI](node/realtime-openai/) | Talk to an OpenAI GPT-Live voice agent with native audio and tool calling built in. | `sinch functions init node/realtime-openai` |

@@ -1,0 +1,82 @@
+{
+  "name": "realtime-elevenlabs",
+  "displayName": "Realtime Voice: ElevenLabs",
+  "description": "Talk to an ElevenLabs conversational voice agent, with your own agent configuration and tool calling built in.",
+  "overview": {
+    "does": "Someone calls your number and talks directly with an ElevenLabs voice agent that can check availability, book a table, and transfer to a human on request. The agent, its voice and its language model are configured in ElevenLabs.",
+    "needs": "An ElevenLabs account with a conversational agent."
+  },
+  "runtime": "node",
+  "shared": "realtime",
+  "category": "voice",
+  "tags": ["voice", "voice-v2", "ai", "elevenlabs", "realtime"],
+  "difficulty": "intermediate",
+  "features": ["voice", "voice-v2", "storage"],
+  "requirements": {
+    "sinchServices": ["voice"],
+    "externalServices": ["elevenlabs"]
+  },
+  "variables": {
+    "VOICE_SERVICE_ID": {
+      "label": "Voice service",
+      "description": "Voice API v2 service that routes inbound calls to this function. `sinch functions init` picks one; `sinch functions deploy` points its webhook at the deployed function.",
+      "required": true
+    },
+    "ELEVENLABS_AGENT_ID": {
+      "label": "ElevenLabs agent ID",
+      "description": "ID of the ElevenLabs agent that answers calls. Find it in the agent settings in ElevenLabs.",
+      "required": true
+    },
+    "TRANSFER_TO": {
+      "label": "Transfer number",
+      "description": "Phone number the agent transfers to when the caller asks for a person, in E.164. Leave empty to disable transfers.",
+      "required": false,
+      "advanced": true
+    },
+    "ADMIN_USER": {
+      "label": "Dashboard username",
+      "description": "Username for the /dashboard and /conversations pages.",
+      "default": "admin",
+      "required": false,
+      "advanced": true
+    }
+  },
+  "secrets": {
+    "ELEVENLABS_API_KEY": {
+      "label": "ElevenLabs API key",
+      "description": "ElevenLabs API key that can start conversations with your agent",
+      "link": {
+        "url": "https://elevenlabs.io/docs/agents-platform/overview",
+        "label": "ElevenLabs Agents docs"
+      },
+      "required": true
+    },
+    "ADMIN_PASSWORD": {
+      "label": "Dashboard password",
+      "description": "Password for the /dashboard and /conversations pages.",
+      "required": true
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/voiceWebhook",
+      "method": "POST",
+      "description": "Voice API v2 call lifecycle. `call.incoming` answers the caller and dials a STREAM leg to /stream, the WebSocket that carries the audio"
+    },
+    {
+      "path": "/stream",
+      "method": "WEBSOCKET",
+      "description": "Audio leg bridged to the caller — carries audio between Sinch and the ElevenLabs conversation WebSocket"
+    },
+    {
+      "path": "/conversations",
+      "method": "GET",
+      "description": "Last 20 saved call transcripts. Protected by Basic Auth (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
+    },
+    {
+      "path": "/dashboard",
+      "method": "GET",
+      "description": "Call dashboard: latency, dead air, and outcome for the last 20 saved calls. Protected by Basic Auth or the branded login page (project key/secret or ADMIN_USER/ADMIN_PASSWORD)"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "rcs-echo",
+  "displayName": "RCS Echo",
+  "description": "Message your RCS test sender and get your own text echoed back, as a first two-way conversation.",
+  "overview": {
+    "does": "Someone messages your number over RCS, SMS or any other channel on your Conversation API app. The function replies right away with \"You said: \" followed by their message, on the same channel.",
+    "needs": "A Conversation API app with an RCS channel (the RCS test sender works).",
+    "afterDeploy": "Point your Conversation API app's webhook at the deployed function, then message your RCS test sender."
+  },
+  "runtime": "node",
+  "category": "messaging",
+  "tags": ["conversation-api", "rcs", "echo", "starter"],
+  "difficulty": "beginner",
+  "features": ["conversation"],
+  "requirements": {
+    "sinchServices": ["conversation"]
+  },
+  "variables": {
+    "CONVERSATION_APP_ID": {
+      "label": "Conversation API app ID",
+      "description": "Sinch Conversation API App ID (from Dashboard)",
+      "link": { "url": "https://dashboard.sinch.com", "label": "Get it in the Sinch Dashboard" },
+      "required": true
+    }
+  },
+  "secrets": {},
+  "endpoints": [
+    {
+      "path": "/webhook/conversation",
+      "method": "POST",
+      "description": "Conversation API webhook: receives an inbound message and replies with the same text on the same channel"
+    }
+  ]
+}

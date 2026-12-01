@@ -25,7 +25,7 @@
     "OPENAI_MODEL": {
       "label": "OpenAI model",
       "description": "OpenAI model to use for responses",
-      "default": "gpt-4o-mini",
+      "default": "gpt-6-luna",
       "advanced": true
     },
     "SYSTEM_PROMPT": {

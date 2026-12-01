@@ -6,7 +6,8 @@ memory.
 
 Outbound messages go over RCS first and fall back to SMS automatically. Conversation history is
 kept server-side by the OpenAI Responses API for 30 days, so the function stores no transcript: it
-caches only the last response ID per contact, in `context.cache` with a 24h TTL.
+caches only the last response ID per contact and each inbound message ID (to drop a redelivered
+message), in `context.cache` with a 24h TTL.
 
 `/`, `/sendReminder`, and `/contacts` are protected by HTTP Basic Auth against your project API key
 and secret; `/webhook/conversation` is not — the Conversation API signs those events and the
@@ -55,7 +56,7 @@ Conversation API does not retry.
 |----------|-------------|----------|
 | `CONVERSATION_APP_ID` | Sinch Conversation API App ID (from Dashboard) | Yes |
 | `OPENAI_API_KEY` | Your OpenAI API key | Yes (secret) |
-| `OPENAI_MODEL` | OpenAI model to use for responses | No (default `gpt-4o-mini`) |
+| `OPENAI_MODEL` | OpenAI model to use for responses | No (default `gpt-6-luna`) |
 | `SYSTEM_PROMPT` | System prompt for AI personality | No (default: "You are a helpful assistant. Be concise and friendly.") |
 
 ## Webhook setup

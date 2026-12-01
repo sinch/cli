@@ -7,6 +7,12 @@ import {
 
 export const auth: string[] = ['sendReminder', 'contacts', 'default'];
 
+/**
+ * How long a message id is remembered so a redelivery is ignored, and how long a conversation's
+ * last OpenAI response id is kept. The Conversation API gives no maximum retry window.
+ */
+const TTL_SECONDS = 86400;
+
 // POST /webhook/conversation — inbound Conversation API message → OpenAI → reply
 export async function conversationWebhook(
   context: FunctionContext,
@@ -25,6 +31,21 @@ export async function conversationWebhook(
     return { statusCode: 200, body: {} };
   }
 
+  // The Conversation API retries a callback on timeouts and errors, so the same message can
+  // arrive twice. Mark it before any OpenAI or send call, so a retry that lands while the first
+  // delivery is still waiting on OpenAI is dropped too. has-then-set is not atomic: two
+  // deliveries milliseconds apart can both pass.
+  const messageId = event.message?.id;
+  if (messageId) {
+    const seenKey = `conversation:seen:${messageId}`;
+    if (await context.cache.has(seenKey)) {
+      console.info('Ignoring duplicate delivery', { messageId });
+      return { statusCode: 200, body: {} };
+    }
+
+    await context.cache.set(seenKey, '1', TTL_SECONDS);
+  }
+
   const cacheId = contactId ?? identity;
 
   try {
@@ -35,7 +56,7 @@ export async function conversationWebhook(
       'SYSTEM_PROMPT',
       'You are a helpful assistant. Be concise and friendly.'
     );
-    const model = context.config.getVariable('OPENAI_MODEL', 'gpt-4o-mini');
+    const model = context.config.getVariable('OPENAI_MODEL', 'gpt-6-luna');
     const apiKey = context.config.getSecret('OPENAI_API_KEY');
 
     const openaiBody: Record<string, unknown> = {
@@ -55,12 +76,20 @@ export async function conversationWebhook(
       body: JSON.stringify(openaiBody),
     });
 
+    if (!res.ok && previousResponseId) {
+      // A refused id (expired, or from another model), a 429 or a 5xx: clear the stored id so the
+      // next message starts a fresh thread instead of failing the same way forever.
+      await context.cache
+        .delete(cacheKey)
+        .catch((err) => console.warn('Failed to clear the stored OpenAI response id', err));
+    }
+
     const data = (await res.json()) as any;
     const aiResponse =
       data.output?.[0]?.content?.[0]?.text || 'Sorry, I could not generate a response.';
 
     if (data.id) {
-      await context.cache.set(cacheKey, data.id, 86400);
+      await context.cache.set(cacheKey, data.id, TTL_SECONDS);
     }
 
     await context.conversation!.messages.send({ sendMessageRequestBody: textReply(event, aiResponse) });

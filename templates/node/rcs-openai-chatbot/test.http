@@ -27,6 +27,28 @@ Content-Type: {{contentType}}
 
 {
   "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
+    "direction": "TO_APP",
+    "contact_id": "contact-xyz-789",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, I'd like to reschedule my appointment"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    }
+  }
+}
+
+### Duplicate delivery: request 4 again, same message.id (expect "Ignoring duplicate delivery", no second OpenAI call)
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
     "direction": "TO_APP",
     "contact_id": "contact-xyz-789",
     "contact_message": {

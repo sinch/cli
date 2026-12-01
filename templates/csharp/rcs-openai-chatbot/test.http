@@ -70,6 +70,39 @@ Content-Type: {{contentType}}
   "channel_metadata": {}
 }
 
+### Duplicate delivery: request 4 again, same message.id (expect "Ignoring duplicate delivery", no second OpenAI call)
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2026-02-15T23:01:14.548916Z",
+  "event_time": "2026-02-15T23:01:14.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hi, I'd like to reschedule my appointment"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "metadata": "",
+    "accept_time": "2026-02-15T23:01:14.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}
+
 ### 5. Webhook — Non-message event (should be ignored)
 POST {{host}}/webhook/conversation
 Content-Type: {{contentType}}

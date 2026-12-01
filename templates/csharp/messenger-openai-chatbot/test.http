@@ -104,3 +104,107 @@ Content-Type: application/json
   "correlation_id": "",
   "channel_metadata": {}
 }
+
+### Duplicate delivery: the first message again, same message.id (expect "Ignoring duplicate delivery", no second processing)
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:01:14.548916Z",
+  "event_time": "2025-12-15T23:01:14.466Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYG",
+    "direction": "TO_APP",
+    "contact_message": {
+      "text_message": {
+        "text": "Hello! I need help with my order."
+      }
+    },
+    "channel_identity": {
+      "channel": "SMS",
+      "identity": "+12017778609"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXE",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:01:14.530949Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {
+    "SMS": {
+      "udh_content": ""
+    }
+  }
+}
+
+### Media message via Messenger (expect the non-text reply)
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:03:00.000Z",
+  "event_time": "2025-12-15T23:03:00.000Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYJ",
+    "direction": "TO_APP",
+    "contact_message": {
+      "media_message": {
+        "url": "https://example.com/photo.jpg"
+      }
+    },
+    "channel_identity": {
+      "channel": "MESSENGER",
+      "identity": "1234567890"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXF",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:03:00.000Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}
+
+### Button tap (postback) via Messenger (expect it to be read as text)
+POST http://localhost:3000/webhook/conversation
+Content-Type: application/json
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "accepted_time": "2025-12-15T23:04:00.000Z",
+  "event_time": "2025-12-15T23:04:00.000Z",
+  "project_id": "c31e3b47-ab47-4ade-8269-e4a5e29c8378",
+  "message": {
+    "id": "01JESQQ3KCEKHKPS3ZJFBWDQYK",
+    "direction": "TO_APP",
+    "contact_message": {
+      "choice_response_message": {
+        "message_id": "01JESQQ3KCEKHKPS3ZJFBWDQYI",
+        "postback_data": "Track my order"
+      }
+    },
+    "channel_identity": {
+      "channel": "MESSENGER",
+      "identity": "1234567890"
+    },
+    "conversation_id": "01JESQQ3K20A1VYA1W9KC62E2V",
+    "contact_id": "01JESQPKNH5CVVMRBPQ1VDNCXF",
+    "metadata": "",
+    "accept_time": "2025-12-15T23:04:00.000Z",
+    "sender_id": "",
+    "processing_mode": "CONVERSATION"
+  },
+  "message_metadata": "",
+  "correlation_id": "",
+  "channel_metadata": {}
+}

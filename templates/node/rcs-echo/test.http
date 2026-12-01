@@ -1,0 +1,40 @@
+### RCS Echo Test Requests
+### Run with REST Client extension in VS Code or similar HTTP testing tool
+
+@host = http://localhost:3000
+@contentType = application/json
+
+### 1. Webhook — Inbound RCS message (replies "You said: Hello there")
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "message": {
+    "contact_id": "contact-xyz-789",
+    "contact_message": {
+      "text_message": {
+        "text": "Hello there"
+      }
+    },
+    "channel_identity": {
+      "channel": "RCS",
+      "identity": "+15551234567"
+    }
+  }
+}
+
+### 2. Webhook — Delivery receipt (should be ignored)
+POST {{host}}/webhook/conversation
+Content-Type: {{contentType}}
+
+{
+  "app_id": "01JERHVQSZ6XW8TJ4V3T2X49QX",
+  "message": {
+    "direction": "TO_CONTACT"
+  },
+  "message_delivery_report": {
+    "message_id": "msg-456",
+    "status": "DELIVERED"
+  }
+}

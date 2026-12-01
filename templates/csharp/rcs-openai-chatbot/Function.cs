@@ -11,9 +11,15 @@ namespace SinchFunctions;
 public class FunctionController(FunctionContext context, IConfiguration configuration, ILogger<FunctionController> logger)
     : SinchConversationController(context, configuration, logger)
 {
+    /// <summary>
+    /// How long a message id is remembered so a redelivery is ignored, and how long a conversation's
+    /// last OpenAI response id is kept. The Conversation API gives no maximum retry window.
+    /// </summary>
+    private const int TtlSeconds = 86400;
+
     private readonly ResponsesClient? _openAI =
         configuration["OPENAI_API_KEY"] is { Length: > 0 } key ? new ResponsesClient(apiKey: key) : null;
-    private readonly string _model = configuration["OPENAI_MODEL"] ?? "gpt-4o-mini";
+    private readonly string _model = configuration["OPENAI_MODEL"] ?? "gpt-6-luna";
 
     public override async Task<IActionResult> MessageInbound(MessageInboundEvent inbound)
     {
@@ -25,6 +31,23 @@ public class FunctionController(FunctionContext context, IConfiguration configur
         {
             Logger.LogDebug("Ignoring non-text message from {ContactId}", contactId);
             return Ok();
+        }
+
+        // The Conversation API retries a callback on timeouts and errors, so the same message can
+        // arrive twice. Mark it before any OpenAI or send call, so a retry that lands while the first
+        // delivery is still waiting on OpenAI is dropped too. Exists-then-Set is not atomic: two
+        // deliveries milliseconds apart can both pass.
+        var messageId = inbound.Message?.Id;
+        if (!string.IsNullOrEmpty(messageId))
+        {
+            var seenKey = $"conversation:seen:{messageId}";
+            if (await Context.Cache.Exists(seenKey))
+            {
+                Logger.LogDebug("Ignoring duplicate delivery {MessageId}", messageId);
+                return Ok();
+            }
+
+            await Context.Cache.Set(seenKey, "1", ttlSeconds: TtlSeconds);
         }
 
         try
@@ -42,8 +65,21 @@ public class FunctionController(FunctionContext context, IConfiguration configur
             };
             options.InputItems.Add(ResponseItem.CreateUserMessageItem(userText));
 
-            var response = (await _openAI.CreateResponseAsync(options)).Value;
-            await Context.Cache.Set(cacheKey, response.Id, ttlSeconds: 86400);
+            ResponseResult response;
+            try
+            {
+                response = (await _openAI.CreateResponseAsync(options)).Value;
+            }
+            catch when (!string.IsNullOrEmpty(previousResponseId))
+            {
+                // Any failure of this call clears the stored response id: a refused id (expired,
+                // or from another model), but also a timeout or a 429. The next message then
+                // starts a fresh thread instead of failing the same way forever.
+                await ForgetResponseIdAsync(cacheKey);
+                throw;
+            }
+
+            await Context.Cache.Set(cacheKey, response.Id, ttlSeconds: TtlSeconds);
             await Context.Conversation!.Messages.Send(RcsWithSmsFallback(phone, response.GetOutputText()));
 
             return Ok();
@@ -98,6 +134,18 @@ public class FunctionController(FunctionContext context, IConfiguration configur
         await Context.Conversation!.Messages.Send(RcsWithSmsFallback(request.Phone, text));
 
         return Ok(new { status = "sent" });
+    }
+
+    private async Task ForgetResponseIdAsync(string cacheKey)
+    {
+        try
+        {
+            await Context.Cache.Delete(cacheKey);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to clear the stored OpenAI response id");
+        }
     }
 
     private SendMessageRequest RcsWithSmsFallback(string phone, string text)

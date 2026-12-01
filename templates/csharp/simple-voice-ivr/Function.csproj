@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <!-- Sinch Functions Runtime (includes Sinch SDK, utilities, models) -->
-    <PackageReference Include="Sinch.Functions.Runtime" Version="0.3.21" />
+    <PackageReference Include="Sinch.Functions.Runtime" Version="0.3.25" />
   </ItemGroup>
 
 </Project>

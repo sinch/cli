@@ -1,6 +1,16 @@
 {
   "$schema": "http://json.schemastore.org/launchsettings.json",
   "profiles": {
+    "Sinch Functions: Debug Local": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:3000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SinchTunnel": "false"
+      }
+    },
     "Sinch Functions: Debug with Tunnel": {
       "commandName": "Project",
       "dotnetRunMessages": true,
@@ -10,16 +20,6 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "SinchTunnel": "true"
-      }
-    },
-    "Sinch Functions: Debug Local": {
-      "commandName": "Project",
-      "dotnetRunMessages": true,
-      "launchBrowser": false,
-      "applicationUrl": "http://localhost:3000",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "SinchTunnel": "false"
       }
     }
   }
